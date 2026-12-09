@@ -30,7 +30,8 @@ def normalize(entry, doc, sources):
             claims[field].append(Claim(status=status(base["status"]), provenance=Provenance(source=source_url), validation_detail=base.get("reason")))
     for candidate in entry["candidates"]:
         source = sources.get(candidate["source_endpoint"], {})
-        claims.setdefault(candidate["field"], []).append(Claim(value=candidate["value"], status=status(candidate["validation_status"]), provenance=Provenance(source=candidate["source_endpoint"], path=candidate["extraction_method"], retrieved_at=candidate.get("retrieval_timestamp"), checksum=source.get("sha256"), method=candidate["extraction_method"], origin=candidate["value_origin"], scope=candidate["scope"]), conflict=candidate["conflict"], validation_detail=candidate.get("validation_detail"), semantic_validation=candidate.get("cf_validation") or {}))
+        checksum = None if candidate.get("source_checksum_unavailable") else source.get("sha256")
+        claims.setdefault(candidate["field"], []).append(Claim(value=candidate["value"], status=status(candidate["validation_status"]), provenance=Provenance(source=candidate["source_endpoint"], path=candidate["extraction_method"], retrieved_at=candidate.get("retrieval_timestamp"), checksum=checksum, method=candidate["extraction_method"], origin=candidate["value_origin"], scope=candidate["scope"]), conflict=candidate["conflict"], validation_detail=candidate.get("validation_detail"), semantic_validation=candidate.get("cf_validation") or {}))
     props = doc.get("properties") or {}
     dimensions = props.get("cube:dimensions") or doc.get("cube:dimensions") or {}
     dimensions_path = "properties.cube:dimensions" if props.get("cube:dimensions") else "cube:dimensions"

@@ -1,0 +1,91 @@
+import json
+from pathlib import Path
+
+from dataskunk.explorer.enrichment.base import candidate, digest
+from dataskunk.explorer.providers.credentials import Credentials
+from dataskunk.explorer.sync.discovery import normalize_discovered
+from dataskunk.explorer.sync.enrichment_worker import drain
+from dataskunk.explorer.sync.store import SnapshotStore
+
+
+def setup_item(tmp_path):
+    fixtures = (json.loads(line) for line in Path("tests/fixtures/reference60_stac.jsonl").open())
+    item = next(row for row in fixtures if row["provider"] == "cds")
+    inventory = {"generated_at": "2026-12-09T12:00:00Z", "providers": {"cds": {"complete": True, "current": [{"identifier": item["dataset_id"], "source_url": item["source_url"]}]}}}
+    inventory_path = tmp_path / "inventory.json"
+    inventory_path.write_text(json.dumps(inventory))
+    stac = tmp_path / "stac"; stac.mkdir()
+    source = stac / (digest(item["source_url"].encode()) + ".json")
+    source.write_text(json.dumps(item["document"]))
+    normalized = normalize_discovered("cds", item["dataset_id"], item["source_url"], item["document"], inventory_path=inventory_path, inventory_hash=digest(inventory_path.read_bytes()), inventory_timestamp=inventory["generated_at"])
+    return item, inventory_path, stac, source, normalized
+
+
+def build_store(path, normalized):
+    store = SnapshotStore(path)
+    store.ingest([normalized], {"cds": True})
+    store.close()
+
+
+def test_worker_completes_persists_and_replays_offline(tmp_path, monkeypatch):
+    import dataskunk.explorer.sync.enrichment_worker as worker
+    item, inventory, stac, source, normalized = setup_item(tmp_path)
+    first, second = tmp_path / "first.sqlite3", tmp_path / "second.sqlite3"
+    build_store(first, normalized); build_store(second, normalized)
+    calls = []
+    class Adapter:
+        def __init__(self, credentials, limiter): pass
+        def connect(self): calls.append("auth"); return "authenticated"
+        def harvest(self, dataset):
+            calls.append("harvest")
+            return [candidate("temporal_resolution", "PT1H", item["source_url"], "test form"),
+                    candidate("temporal_start", "1900-01-01T00:00:00Z", item["source_url"], "test form")], "ok"
+        def close(self): pass
+    monkeypatch.setattr(worker, "load", lambda provider: Credentials(key="SYNTHETIC-private-key"))
+    monkeypatch.setattr(worker, "CDSAdapter", Adapter)
+    api_cache, cf_cache = tmp_path / "api", tmp_path / "cf"
+    result = drain(first, inventory, stac, api_cache, cf_cache, providers=("cds",), limit=1, interval=0)
+    assert result["counts"] == {"completed": 1} and result["pending"] == 0
+    assert calls == ["auth", "harvest"]
+    store = SnapshotStore(first)
+    saved = json.loads(store.db.execute("SELECT body FROM enrichment_results").fetchone()[0]); store.close()
+    assert saved["normalized"]["identifier"] == item["dataset_id"]
+    assert saved["normalized_scope"] == "stac_plus_current_provider_claims"
+    assert saved["previous_normalized"]["identifier"] == item["dataset_id"]
+    assert any(c["value"] == "PT1H" for c in saved["normalized"]["claims"]["temporal_resolution"])
+    api_claim = next(c for c in saved["normalized"]["claims"]["temporal_resolution"] if c["value"] == "PT1H")
+    assert api_claim["provenance"]["checksum"] is None
+    assert saved["normalized"]["claims"]["identifier"][0]["provenance"]["checksum"]
+    starts = saved["normalized"]["claims"]["temporal_start"]
+    assert len(starts) >= 2 and any(c["value"] == "1900-01-01T00:00:00Z" and c["conflict"] for c in starts)
+    assert any(c["field"] == "temporal_start" for c in saved["normalized"]["extensions"]["conflict_details"])
+    assert "SYNTHETIC-private-key" not in json.dumps(saved)
+    replay = drain(second, inventory, stac, api_cache, cf_cache, providers=("cds",), limit=1, offline=True, interval=0)
+    assert replay["counts"] == {"completed": 1} and replay["http_requests"]["cds"] == 0
+    assert calls == ["auth", "harvest"]
+    store = SnapshotStore(second)
+    replayed = json.loads(store.db.execute("SELECT body FROM enrichment_results").fetchone()[0]); store.close()
+    assert replayed["normalized"] == saved["normalized"]
+
+
+def test_worker_failure_remains_pending_and_changed_source_is_not_acknowledged(tmp_path, monkeypatch):
+    import dataskunk.explorer.sync.enrichment_worker as worker
+    item, inventory, stac, source, normalized = setup_item(tmp_path)
+    path = tmp_path / "store.sqlite3"; build_store(path, normalized)
+    class Failed:
+        def __init__(self, credentials, limiter): pass
+        def connect(self): return "authenticated"
+        def harvest(self, dataset): return [], "metadata_error"
+        def close(self): pass
+    monkeypatch.setattr(worker, "load", lambda provider: Credentials(key="synthetic"))
+    monkeypatch.setattr(worker, "CDSAdapter", Failed)
+    result = drain(path, inventory, stac, tmp_path / "api", tmp_path / "cf", providers=("cds",), limit=1, interval=0)
+    assert result["counts"] == {"metadata_error": 1} and result["pending"] == 1
+    store = SnapshotStore(path)
+    assert store.db.execute("SELECT status FROM enrichment_attempts").fetchone()[0] == "metadata_error"
+    assert store.db.execute("SELECT count(*) FROM enrichment_results").fetchone()[0] == 0
+    store.close()
+    document = json.loads(source.read_text()); document["title"] = "changed source"
+    source.write_text(json.dumps(document))
+    result = drain(path, inventory, stac, tmp_path / "api", tmp_path / "cf", providers=("cds",), limit=1, interval=0)
+    assert result["counts"] == {"source_changed": 1} and result["pending"] == 1

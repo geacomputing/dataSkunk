@@ -9,6 +9,10 @@ from dataskunk.explorer.normalization.science import compare_values, resolution,
 from dataskunk.explorer.sync.store import SnapshotStore
 
 
+def saved_result(task):
+    return {"provider": task["provider"], "dataset_id": task["dataset_id"], "status": "ok", "normalized": {"identifier": task["dataset_id"], "provider": {"identifier": task["provider"]}}}
+
+
 def test_cf_dsg_classification_uses_metadata_not_title():
     assert classify({"title": "Drifter trajectory"}) == []
     result = classify({"properties": {"featureType": "trajectoryProfile"}})
@@ -196,15 +200,15 @@ def test_durable_queue_recovers_expired_leases_and_rejects_stale_completion(tmp_
     assert store.ingest([item], {"p": True})[2] is False
     assert len(store.pending_enrichment()) == 1
     task2 = store.claim_enrichment("worker2", lease_seconds=10, now=111)
-    assert task2 and not store.complete_enrichment(task, now=111)
+    assert task2 and not store.complete_enrichment(task, saved_result(task), now=111)
     # A complementary-source change invalidates an in-flight worker.
     item["claims"]["units"][0]["provenance"]["checksum"] = "form2"
     _, changes, _ = store.ingest([item], {"p": True})
     assert any(change[2] == "source_modified" for change in changes)
-    assert not store.complete_enrichment(task2, now=112)
+    assert not store.complete_enrichment(task2, saved_result(task2), now=112)
     task3 = store.claim_enrichment("worker3", now=112)
     assert task3["revision"] > task2["revision"]
-    assert store.complete_enrichment(task3, now=112)
+    assert store.complete_enrichment(task3, saved_result(task3), now=112)
     assert store.pending_enrichment() == []
     store.close()
 
@@ -303,8 +307,8 @@ def test_reused_worker_identity_cannot_complete_an_expired_lease(tmp_path):
     first = store.claim_enrichment("worker", lease_seconds=10, now=100)
     second = store.claim_enrichment("worker", lease_seconds=10, now=111)
     assert first["lease_token"] != second["lease_token"]
-    assert not store.complete_enrichment(first, now=112)
-    assert store.complete_enrichment(second, now=112)
+    assert not store.complete_enrichment(first, saved_result(first), now=112)
+    assert store.complete_enrichment(second, saved_result(second), now=112)
     store.close()
 
 

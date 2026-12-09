@@ -8,6 +8,10 @@ from dataskunk.explorer.sync.store import SnapshotStore
 from dataskunk.explorer.sync import workflow
 
 
+def saved_result(task):
+    return {"provider": task["provider"], "dataset_id": task["dataset_id"], "status": "ok", "normalized": {"identifier": task["dataset_id"], "provider": {"identifier": task["provider"]}}}
+
+
 def test_new_record_endpoints_are_restricted_to_catalogue_metadata():
     url = "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/example"
     assert permitted_endpoint("cds", "example", url)
@@ -94,9 +98,30 @@ def test_catalogue_relisting_requeues_and_invalidates_old_lease(tmp_path):
     _, changes, _ = store.ingest([item], {"cds": True})
     assert any(change[2] == "removed_from_catalogue" for change in changes)
     assert store.pending_enrichment() == []
-    assert not store.complete_enrichment(task, now=101)
+    assert not store.complete_enrichment(task, saved_result(task), now=101)
     item["catalogue_status"] = "listed"
     _, changes, _ = store.ingest([item], {"cds": True})
     assert any(change[2] == "relisted" for change in changes)
     assert store.pending_enrichment()[0]["state"] == "pending"
+    store.close()
+
+
+def test_successful_enrichment_and_ack_are_atomic(tmp_path):
+    import sqlite3
+    import pytest
+    store = SnapshotStore(tmp_path / "state.sqlite3")
+    item = {"identifier": "a", "provider": {"identifier": "cds"}}
+    store.ingest([item], {"cds": True})
+    task = store.claim_enrichment("worker", now=100)
+    store.db.execute("CREATE TRIGGER reject_result BEFORE INSERT ON enrichment_results BEGIN SELECT RAISE(ABORT, 'injected'); END")
+    store.db.commit()
+    with pytest.raises(sqlite3.IntegrityError):
+        store.complete_enrichment(task, saved_result(task), now=101)
+    assert store.pending_enrichment()[0]["state"] == "leased"
+    assert store.db.execute("SELECT count(*) FROM enrichment_results").fetchone()[0] == 0
+    store.db.execute("DROP TRIGGER reject_result")
+    store.db.commit()
+    assert store.complete_enrichment(task, saved_result(task), now=101)
+    assert store.pending_enrichment() == []
+    assert store.db.execute("SELECT count(*) FROM enrichment_results").fetchone()[0] == 1
     store.close()

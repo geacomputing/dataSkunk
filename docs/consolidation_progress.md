@@ -17,7 +17,7 @@ Scientific data downloads, PostgreSQL, NCAR, downloader and web work are out of 
 2. Query correctness: variable-bound evaluation, conflict handling and timezone uncertainty are implemented; independent coverage is partial and non-Gregorian calendars remain open.
 3. Independent reference benchmark: 60 portable datasets including all ADS; source assertions cover 39 datasets, with 20 Marine multidimensional cases and two CF aliases. The full cross-provider ground-truth matrix remains open.
 4. Targeted enrichment: Celsius and variable provenance corrections were applied, all 2,024 records were re-normalized and scientific audits rerun; remaining provider-specific gaps need targeted investigation.
-5. Incremental synchronization: durable leased queue, new STAC ingestion and lifecycle transitions work; queue integration with provider enrichment and full normalization remains open.
+5. Incremental synchronization: durable leased queue, new STAC ingestion, lifecycle transitions and provider enrichment worker are implemented. The worker stores prior and new candidates side by side; reconciliation and publication into search remain open.
 6. Reproducibility/performance: sanitized source fixtures, Linux SHA-256 lock and checksum-verified projection exist; the 21-sample local warm p95 is 1.601 s. Cross-platform locks, a clean installation, broader benchmarks and snapshot storage improvements remain open.
 
 ## Resume procedure
@@ -106,3 +106,9 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - Public Marine metadata now uses a JSON-only allowlisted connection and pinned Toolbox parser functions, with bounded retries, no redirects and no global state changes. The non-public parser dependency is version-sensitive. A live Mediterranean record matched all eight previously cached variable/service tuples; authentication and metadata retrieval succeeded (66 claims, seven metered requests).
 - Refreshed 30-record pilot: CDS 10/10, ADS 10/10 and Marine 10/10; 52, 52 and 44 requests respectively. A real-credential variant scan of 34 pilot report/cache files found zero hits. One-product live verification used 57 requests; cached replay used zero. No scientific data was requested.
 - Full offline suite: 81 passed. Independent reference assertions remain sparse (39 of 60 datasets); the provider enrichment queue is still not wired end to end. POSIX process pipes and pinned non-public Marine Toolbox APIs remain portability/maintenance limitations.
+
+## Durable provider enrichment worker
+
+- A leased worker verifies the source snapshot, retrieves or replays cached provider claims, preserves conflict details, and atomically stores both the previous normalized record and a new STAC-plus-provider candidate before acknowledging a task. Failures are recorded as fixed categories and remain pending. Original API response checksums are unavailable; sanitized extracted-claim hashes are recorded separately instead of assigning the STAC checksum to API claims.
+- Live verification on one dataset per provider completed 3/3 with seven metadata requests per provider. Offline replay completed 3/3 with zero requests and identical candidate and prior normalized records; the replay took 0.666 s, used a 2,726,569-byte API cache and a 19,542,016-byte local store. One ADS conflict was retained. A six-file real-credential variant scan found zero hits.
+- Full offline suite: 84 passed. The previous and new records are deliberately not silently merged; authoritative cross-source reconciliation and publishing to the query projection remain open, as does duplicate-storage reduction.

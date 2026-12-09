@@ -51,6 +51,8 @@ class SnapshotStore:
         CREATE TABLE IF NOT EXISTS snapshot_records(snapshot_id TEXT NOT NULL REFERENCES snapshots(id), provider TEXT NOT NULL, dataset_id TEXT NOT NULL, object_hash TEXT NOT NULL REFERENCES objects(hash), semantic_hash TEXT NOT NULL, observed INTEGER NOT NULL, PRIMARY KEY(snapshot_id,provider,dataset_id));
         CREATE TABLE IF NOT EXISTS changes(snapshot_id TEXT NOT NULL REFERENCES snapshots(id), provider TEXT NOT NULL, dataset_id TEXT NOT NULL, kind TEXT NOT NULL, old_hash TEXT, new_hash TEXT);
         CREATE TABLE IF NOT EXISTS enrichment_queue(provider TEXT NOT NULL, dataset_id TEXT NOT NULL, snapshot_id TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'pending', owner TEXT, lease_until REAL, lease_token TEXT, PRIMARY KEY(provider,dataset_id));
+        CREATE TABLE IF NOT EXISTS enrichment_results(provider TEXT NOT NULL, dataset_id TEXT NOT NULL, revision INTEGER NOT NULL, snapshot_id TEXT NOT NULL, result_hash TEXT NOT NULL, body TEXT NOT NULL, completed_at TEXT NOT NULL, PRIMARY KEY(provider,dataset_id,revision));
+        CREATE TABLE IF NOT EXISTS enrichment_attempts(provider TEXT NOT NULL, dataset_id TEXT NOT NULL, revision INTEGER NOT NULL, status TEXT NOT NULL, attempted_at TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS sync_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
         if "lease_token" not in {row[1] for row in self.db.execute("PRAGMA table_info(enrichment_queue)")}:
@@ -149,7 +151,7 @@ class SnapshotStore:
         rows = self.db.execute("SELECT provider,dataset_id,revision,state FROM enrichment_queue WHERE state IN ('pending','leased') ORDER BY provider,dataset_id")
         return [{"provider": p, "dataset_id": i, "revision": r, "state": state} for p, i, r, state in rows]
 
-    def claim_enrichment(self, owner, lease_seconds=300, *, now=None):
+    def claim_enrichment(self, owner, lease_seconds=300, *, now=None, provider=None):
         """Atomically lease one task; expired leases are automatically recoverable."""
         import secrets
         import time
@@ -157,19 +159,38 @@ class SnapshotStore:
         now = time.time() if now is None else now
         try:
             self.db.execute("BEGIN IMMEDIATE")
-            row = self.db.execute("SELECT provider,dataset_id,revision FROM enrichment_queue WHERE state='pending' OR (state='leased' AND lease_until <= ?) ORDER BY provider,dataset_id LIMIT 1", (now,)).fetchone()
+            row = self.db.execute("SELECT provider,dataset_id,revision,snapshot_id FROM enrichment_queue WHERE (state='pending' OR (state='leased' AND lease_until <= ?)) AND (? IS NULL OR provider=?) ORDER BY provider,dataset_id LIMIT 1", (now, provider, provider)).fetchone()
             if row:
                 token = secrets.token_hex(16)
                 self.db.execute("UPDATE enrichment_queue SET state='leased',owner=?,lease_until=?,lease_token=? WHERE provider=? AND dataset_id=?", (owner, now + lease_seconds, token, row[0], row[1]))
             self.db.commit()
         except BaseException:
             self.db.rollback(); raise
-        return {"provider": row[0], "dataset_id": row[1], "revision": row[2], "owner": owner, "lease_token": token} if row else None
+        return {"provider": row[0], "dataset_id": row[1], "revision": row[2], "snapshot_id": row[3], "owner": owner, "lease_token": token} if row else None
 
-    def complete_enrichment(self, task, *, now=None):
-        """A stale worker must never complete work scheduled by a newer snapshot."""
+    def complete_enrichment(self, task, result, *, now=None):
+        """Atomically persist successful metadata and acknowledge its lease."""
         import time
+        if not isinstance(result, dict) or result.get("provider") != task["provider"] or result.get("dataset_id") != task["dataset_id"] or result.get("status") not in {"ok", "ok_partial", "cached_metadata"} or not isinstance(result.get("normalized"), dict):
+            raise ValueError("A successful matching normalized result is required")
+        normalized = result["normalized"]
+        if normalized.get("identifier") != task["dataset_id"] or (normalized.get("provider") or {}).get("identifier") != task["provider"]:
+            raise ValueError("Normalized result identity mismatch")
+        body = canonical(result)
+        result_hash = hashlib.sha256(body.encode()).hexdigest()
         now = time.time() if now is None else now
         with self.db:
             cursor = self.db.execute("UPDATE enrichment_queue SET state='done',owner=NULL,lease_until=NULL,lease_token=NULL WHERE provider=? AND dataset_id=? AND revision=? AND owner=? AND lease_token=? AND state='leased' AND lease_until > ?", (task["provider"], task["dataset_id"], task["revision"], task["owner"], task["lease_token"], now))
+            if cursor.rowcount:
+                self.db.execute("INSERT INTO enrichment_results VALUES (?,?,?,?,?,?,?)", (task["provider"], task["dataset_id"], task["revision"], task["snapshot_id"], result_hash, body, datetime.now(timezone.utc).isoformat()))
+        return cursor.rowcount == 1
+
+    def release_enrichment(self, task, status):
+        """Return a failed task to the queue without exposing exception text."""
+        allowed = {"credentials_unavailable", "authentication_failed", "connection_error", "source_unavailable", "source_changed", "metadata_unavailable", "metadata_error", "normalization_error", "worker_error"}
+        if status not in allowed: raise ValueError("Unsupported enrichment failure status")
+        with self.db:
+            cursor = self.db.execute("UPDATE enrichment_queue SET state='pending',owner=NULL,lease_until=NULL,lease_token=NULL WHERE provider=? AND dataset_id=? AND revision=? AND owner=? AND lease_token=? AND state='leased'", (task["provider"], task["dataset_id"], task["revision"], task["owner"], task["lease_token"]))
+            if cursor.rowcount:
+                self.db.execute("INSERT INTO enrichment_attempts VALUES (?,?,?,?,?)", (task["provider"], task["dataset_id"], task["revision"], status, datetime.now(timezone.utc).isoformat()))
         return cursor.rowcount == 1

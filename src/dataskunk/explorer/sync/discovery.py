@@ -10,6 +10,7 @@ from urllib.parse import quote, urlsplit
 from dataskunk.core.models.metadata import CatalogueStatus, Claim, MetadataStatus, Provenance
 from dataskunk.explorer.audit.engine import validate
 from dataskunk.explorer.enrichment.base import digest
+from dataskunk.explorer.enrichment.pilot import CF_TABLE, cf_check, scalar_conflict, variable_conflict
 from dataskunk.explorer.harvesting.stac import DiskCache, JsonHarvester
 from dataskunk.explorer.normalization.common import normalize
 from dataskunk.explorer.providers.api_base import scrub
@@ -47,7 +48,7 @@ class MetadataOnlyHarvester(JsonHarvester):
         self.client.follow_redirects = False
 
 
-def normalize_discovered(provider, identifier, url, document, *, inventory_path, inventory_hash, inventory_timestamp):
+def normalize_discovered(provider, identifier, url, document, *, inventory_path, inventory_hash, inventory_timestamp, candidates=None, retrieved_at=None, cf_table=None, cf_checksum=None):
     if not isinstance(document, dict) or document.get("id") != identifier:
         raise ValueError("Source identity mismatch")
     document = scrub(document, ())
@@ -59,13 +60,38 @@ def normalize_discovered(provider, identifier, url, document, *, inventory_path,
         state, reason = validate(field, evidence)
         provenance = [{"source": digest(url.encode()) + ".json", "path": path, "value": value} for path, value in evidence]
         baseline[field] = {"status": state, "reason": reason, "provenance": json.dumps(provenance, ensure_ascii=False)}
-    entry = {"provider": provider, "identifier": identifier, "source_url": url, "baseline": baseline, "candidates": []}
-    model = normalize(entry, document, {url: {"sha256": source_hash}})
+    cube = (document.get("properties") or {}).get("cube:variables") or document.get("cube:variables") or {}
+    if not isinstance(cube, dict): cube = {}
+    sources = {url: {"sha256": source_hash}}
+    enriched, conflicts = [], []
+    for candidate in candidates or []:
+        candidate = dict(candidate)
+        candidate["retrieval_timestamp"] = retrieved_at
+        # Provider-client caches contain extracted claims, not the original
+        # response bytes. An identical endpoint URL does not prove that the
+        # cached STAC checksum also identifies the API response.
+        candidate["source_checksum_unavailable"] = True
+        detail = variable_conflict(candidate, cube) or scalar_conflict(candidate, baseline)
+        candidate["conflict"] = bool(detail)
+        if detail: conflicts.append({"field": candidate["field"], "scope": candidate["scope"], "details": detail, "source": candidate["source_endpoint"]})
+        if candidate["field"] == "cf_standard_names" and isinstance(candidate["value"], str):
+            candidate["cf_validation"] = {**cf_check(candidate["value"], cf_table or {}), "table": CF_TABLE, "table_sha256": cf_checksum}
+        sources.setdefault(candidate["source_endpoint"], {"sha256": None, "retrieved_at": retrieved_at})
+        enriched.append(candidate)
+    cf_results = []
+    for name, metadata in cube.items():
+        if not isinstance(metadata, dict): continue
+        standard = metadata.get("standardName") or metadata.get("standard_name")
+        if isinstance(standard, str):
+            cf_results.append({"variable": name, "standard_name": standard, **cf_check(standard, cf_table or {}), "table": CF_TABLE, "table_sha256": cf_checksum})
+    entry = {"provider": provider, "identifier": identifier, "source_url": url, "baseline": baseline, "candidates": enriched, "cf_standard_name_checks": cf_results}
+    model = normalize(entry, document, sources)
     model.catalogue_status = CatalogueStatus.LISTED
     model.catalogue_status_evidence = [Claim(value="listed", status=MetadataStatus.VALID,
         provenance=Provenance(source=str(inventory_path), checksum=inventory_hash, retrieved_at=inventory_timestamp,
                               method="identifier comparison against refreshed STAC inventory", origin="derived"))]
-    model.extensions["harvest_status"] = "initial_stac_only"
+    model.extensions["harvest_status"] = "enriched" if candidates is not None else "initial_stac_only"
+    if conflicts: model.extensions["conflict_details"] = conflicts
     model.extensions["source_checksum_scope"] = "sanitized canonical STAC document"
     return model.model_dump(mode="json")
 
