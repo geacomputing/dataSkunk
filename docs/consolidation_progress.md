@@ -44,3 +44,9 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - Added unique lease tokens to prevent stale completion when a worker name is reused; concurrent worker and recovery regressions pass.
 - Captured `config/locks/linux-64.explicit.txt` (361 conda packages, SHA-256 hashes, no pip-only packages); local offline dry-run succeeded.
 - Full offline suite: 54 passed. The core acceptance criteria and provider isolation remain open.
+
+## Latest offline fixture and benchmark checkpoint
+
+- Added sanitized cached STAC fixtures for all 60 candidates. Original and sanitized hashes are separately recorded, and an offline integration test normalizes all 60. These fixtures are provider evidence, not reviewed query answers.
+- Verified projection queries now check source and projection checksums first. A 21-sample warm run (7 queries × 3) had nearest-rank p95 1.550 s, including hash checks; full result equality was verified separately for the seven queries.
+- Full offline suite: 58 passed. Provider client isolation, independent scientific ground truth, complete synchronization and remaining limitations are still open.

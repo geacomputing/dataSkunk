@@ -219,7 +219,7 @@ def test_presence_comparison_uses_identical_assessed_cohorts(tmp_path):
 
 def test_query_projection_preserves_results_and_provenance(tmp_path):
     from dataskunk.explorer.discovery.projection import build, verify_fresh
-    from dataskunk.explorer.discovery.query import search
+    from dataskunk.explorer.discovery.query import search, search_projected
     dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
         variables=[Variable(identifier="temp", spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 10, 10], status=MetadataStatus.VALID)]))],
         extensions={"variable_inventory_complete": True, "irrelevant": "large metadata"})
@@ -230,8 +230,11 @@ def test_query_projection_preserves_results_and_provenance(tmp_path):
     queries = [Query(variable="temp", bbox=(1, 1, 2, 2)), Query(variable="missing"), Query(bbox=(20, 20, 21, 21)), Query(access_method="zarr")]
     for query in queries:
         assert list(search(source, query, {})) == list(search(projection, query, {}))
+        assert list(search(source, query, {})) == list(search_projected(source, projection, query, {}))
     source.write_text(source.read_text() + "\n")
     assert not verify_fresh(source, projection)
+    with pytest.raises(ValueError):
+        list(search_projected(source, projection, Query(), {}))
     with pytest.raises(ValueError):
         build(source, source)
 
@@ -299,3 +302,30 @@ def test_reused_worker_identity_cannot_complete_an_expired_lease(tmp_path):
     assert not store.complete_enrichment(first, now=112)
     assert store.complete_enrichment(second, now=112)
     store.close()
+
+
+def test_reference_excerpt_preserves_provider_variable_and_coordinate_evidence():
+    from pathlib import Path
+    manifest = json.loads(Path("config/reference60_candidates.json").read_text())
+    row = next(item for item in manifest["providers"]["cmems"] if item["dataset_id"] == "cmems_mod_med_phy-cur_anfc_4.2km-3D_PT1H-m_202611")
+    excerpt = row["source_excerpt"]
+    assert excerpt["variables"]["uo"]["standardName"] == "eastward_sea_water_velocity"
+    assert excerpt["variables"]["uo"]["unit"] == "m s-1"
+    assert excerpt["dimensions"]["elevation"]["unit"] == "m"
+    assert excerpt["dimensions"]["elevation"]["values_count"] >= len(excerpt["dimensions"]["elevation"]["values"])
+
+
+def test_combined_constraints_cannot_mix_variables_with_same_cf_name():
+    name = Claim(value="air_temperature", status=MetadataStatus.VALID)
+    def variable(identifier, bounds, start, end):
+        return Variable(identifier=identifier, standard_names=[name],
+                        spatial=Spatial(bounding_boxes=[Claim(value=bounds, status=MetadataStatus.VALID)]),
+                        temporal=Temporal(extents=[Claim(value=[start, end], status=MetadataStatus.VALID)]))
+    data = Dataset(identifier="x", provider=Provider(identifier="p"),
+        extensions={"variable_inventory_complete": True},
+        variables=[variable("surface", [0, 0, 5, 5], "2020-01-01", "2020-12-31"),
+                   variable("upper", [20, 20, 25, 25], "2022-01-01", "2022-12-31")])
+    query = Query(variable="air_temperature", bbox=(1, 1, 2, 2), temporal=("2022-03-01", "2022-03-02"))
+    assert evaluate(data, query) is None
+    data.extensions["variable_inventory_complete"] = False
+    assert evaluate(data, query)["match"] == "unknown"

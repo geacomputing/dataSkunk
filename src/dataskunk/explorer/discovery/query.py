@@ -269,6 +269,14 @@ def search(path: Path, query: Query, aliases: dict[str, str] | None = None) -> I
             if result is not None: yield result
 
 
+def search_projected(source: Path, projection: Path, query: Query, aliases: dict[str, str] | None = None) -> Iterator[dict]:
+    """Search a projection only after verifying both files against its manifest."""
+    from dataskunk.explorer.discovery.projection import verify_fresh
+    if not verify_fresh(source, projection):
+        raise ValueError("Missing, stale or corrupt projection manifest")
+    yield from search(projection, query, aliases)
+
+
 def load_aliases(path: Path) -> dict[str, str]:
     """Read the pinned CF table cache, retaining alias mappings."""
     import xml.etree.ElementTree as ET
