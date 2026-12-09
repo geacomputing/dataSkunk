@@ -14,7 +14,8 @@ from shapely.ops import unary_union
 
 from dataskunk.core.models.metadata import Dataset
 from dataskunk.explorer.normalization.science import angular_linear_range, axis_resolution, convert_coordinate, resolution, unit_equivalence, vertical_kind
-from dataskunk.explorer.normalization.variable_semantics import comparable_unqualified
+from dataskunk.explorer.normalization.variable_semantics import comparable_unqualified, height_qualification_supported
+from dataskunk.explorer.normalization.conditional_coverage import conditional_axis_time_possible, conditional_time_possible, same_constraint_rows_possible
 
 
 @lru_cache(maxsize=256)
@@ -67,6 +68,31 @@ def _values(claims):
 def _bbox_values(value):
     if isinstance(value, list) and len(value) == 1 and isinstance(value[0], list): value = value[0]
     return value if isinstance(value, list) and len(value) == 4 else None
+
+
+def _overlap_despite_temporal_conflict(dataset, start, end):
+    """Use unanimous overlap as a hint without resolving contradictory claims."""
+    claims = dataset.temporal.extents + dataset.claims.get("temporal_start", []) + dataset.claims.get("temporal_end", [])
+    if not any(claim.conflict for claim in claims): return False
+    if any(claim.value is not None and claim.status.value != "valid" for claim in claims): return False
+    extents = []
+    try:
+        for claim in dataset.temporal.extents:
+            if claim.value is None: continue
+            value = claim.value
+            if isinstance(value,list) and len(value)==1 and isinstance(value[0],list): value=value[0]
+            if not isinstance(value,list) or len(value)!=2 or not all(value): return False
+            s,e=(parse_time(x,allow_naive=False) for x in value)
+            if s>e or s>end or e<start:return False
+            extents.append((s,e))
+        if len(set(extents)) < 2: return False
+        for name in ('temporal_start','temporal_end'):
+            for claim in dataset.claims.get(name,[]):
+                if claim.value is None: continue
+                value=parse_time(claim.value,allow_naive=False)
+                if name=='temporal_start' and value>end or name=='temporal_end' and value<start:return False
+        return True
+    except (ValueError,TypeError):return False
 
 
 def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | None = None, *, resolution_bbox=None) -> dict | None:
@@ -131,6 +157,9 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
             except (ValueError, TypeError): comparisons.append("unknown")
         if comparisons and all(v == "no" for v in comparisons): return None
         reasons["temporal"] = "confirmed" if comparisons and all(v == "yes" for v in comparisons) else "possible" if "yes" in comparisons else "unknown"
+        if reasons["temporal"] == "unknown" and _overlap_despite_temporal_conflict(dataset, qs, qe):
+            reasons["temporal"] = "possible"
+            details["temporal"] = {"conflict_policy":"all conflicting published intervals overlap this query; disagreement retained"}
     for key, requested, claims, axes in (("spatial_resolution", query.spatial_resolution, dataset.spatial.resolutions, dataset.spatial.axes), ("temporal_resolution", query.temporal_resolution, dataset.temporal.resolutions, dataset.temporal.axes)):
         if requested is None: continue
         low, high, unit = requested
@@ -162,16 +191,18 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         for axis in axes:
             info = vertical_kind(axis)
             if info["kind"] != kind or info["certainty"] != "confirmed": unknown = True; continue
+            request_options = axis.extensions.get("request_option_only") is True
+            if request_options: unknown = True  # other valid request combinations may exist
             coords = axis.values or axis.extent or []
             try:
                 vals = [convert_coordinate(v, axis.unit, unit) for v in coords if v is not None]
                 if any(not math.isfinite(value) for value in vals): unknown = True; continue
                 if vals:
-                    overlap = min(vals) <= high and max(vals) >= low
+                    exact = axis.values is not None and any(low <= value <= high for value in vals)
+                    overlap = exact if request_options else min(vals) <= high and max(vals) >= low
                     matches.append(overlap)
                     if overlap:
-                        exact = axis.values is not None and any(low <= value <= high for value in vals)
-                        intersections.append("sampled_level" if exact else "extent_overlap")
+                        intersections.append("request_option" if request_options else "sampled_level" if exact else "extent_overlap")
                         if axis.values is not None and low == high:
                             value = min(vals, key=lambda x: abs(x - low))
                             nearest.append({"value": value, "unit": unit, "distance": abs(value - low), "provenance": axis.provenance.model_dump(mode="json")})
@@ -180,7 +211,7 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         if matches and not any(matches) and not unknown: return None
         reasons["vertical"] = "possible" if any(matches) else "unknown"
         if intersections:
-            details["vertical"] = {"intersection": "sampled_level" if "sampled_level" in intersections else "extent_overlap",
+            details["vertical"] = {"intersection": "sampled_level" if "sampled_level" in intersections else "request_option" if "request_option" in intersections else "extent_overlap",
                                    "availability": "not verified", "interpolation": "not established"}
             if nearest: details["vertical"]["nearest_published_levels"] = nearest
     if query.classification:
@@ -245,8 +276,11 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
             validated = (any(claim.status.value == "valid" and claim.semantic_validation.get("status") == "valid" and not claim.conflict for claim in claims)
                          and not any(claim.conflict for claim in variable.standard_names))
             qualifier_ok = comparable_unqualified(variable, query.variable)
-            basis = "statistical_qualifier_unresolved" if not qualifier_ok else "validated_cf_name" if validated else "unvalidated_cf_name"
-            variables.append((variable, "confirmed" if validated and qualifier_ok else "unknown", basis))
+            height_ok = height_qualification_supported(variable)
+            conditional = any(claim.status.value == "unknown" and claim.semantic_validation.get("status") == "valid" and claim.semantic_validation.get("conditional_encoding") and not claim.conflict for claim in claims)
+            basis = "statistical_qualifier_unresolved" if not qualifier_ok else "height_qualifier_unresolved" if not height_ok else "validated_cf_name" if validated else "conditional_eccodes_cf_name" if conditional else "unvalidated_cf_name"
+            state = "confirmed" if validated and qualifier_ok and height_ok else "possible" if conditional and qualifier_ok and height_ok else "unknown"
+            variables.append((variable, state, basis))
     fields = ("bbox", "geometry", "temporal", "spatial_resolution", "temporal_resolution", "vertical", "classification", "lifecycle", "access_method")
     groups = [("spatial", ("bbox", "geometry")), ("temporal", ("temporal",)),
               ("spatial_resolution", ("spatial_resolution",)), ("temporal_resolution", ("temporal_resolution",)),
@@ -262,6 +296,8 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
             else:
                 provenance = variable.identifier_provenance if basis == "identifier" else [claim.provenance for claim in variable.standard_names if claim.value is not None and canon(claim.value) == wanted]
                 evidence["variable"]["provenance"] = [item.model_dump(mode="json") for item in provenance]
+                if basis == "conditional_eccodes_cf_name":
+                    evidence["variable"]["conditions"] = [claim.semantic_validation for claim in variable.standard_names if claim.value is not None and canon(claim.value) == wanted and claim.semantic_validation.get("conditional_encoding")]
         excluded = False
         for label, names in groups:
             if not any(getattr(query, name) is not None for name in names):
@@ -300,6 +336,14 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
                 verdict = partial["criteria"][label]
                 if not scoped and not dataset_criterion and verdict == "confirmed":
                     verdict = "possible"
+                if label == "temporal_resolution" and scoped and query.temporal and variable is not None and verdict == "possible":
+                    has_rows = any(c.semantic_validation.get("conditional_nominal") and c.semantic_validation.get("constraint_rows") for c in variable.temporal.resolutions)
+                    if has_rows and conditional_time_possible(variable.temporal.resolutions, query.temporal) is not True:
+                        verdict = "unknown"
+                if label == "vertical" and scoped and query.temporal and variable is not None and verdict == "possible":
+                    has_rows = any(axis.extensions.get("request_option_only") and axis.extensions.get("constraint_rows") for axis in variable.vertical)
+                    if has_rows and conditional_axis_time_possible(variable.vertical, query.vertical, query.temporal) is not True:
+                        verdict = "unknown"
                 reasons[label] = verdict
             evidence[label] = {"scope": "variable" if scoped else "dataset", "identifier": variable.identifier if scoped else dataset.identifier}
             if partial and label in partial.get("details", {}): evidence[label].update(partial["details"][label])
@@ -312,10 +356,17 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
                     evidence_items = variable.temporal.extents
                 elif label == "temporal_resolution":
                     evidence_items = variable.temporal.resolutions + variable.temporal.axes
+                    evidence[label]["conditional_claims"] = [c.semantic_validation for c in variable.temporal.resolutions if c.semantic_validation.get("conditional_nominal")]
                 else:
                     evidence_items = variable.vertical
+                    evidence[label]["conditional_axes"] = [axis.extensions for axis in variable.vertical if axis.extensions.get("request_option_only")]
                 evidence[label]["provenance"] = [item.provenance.model_dump(mode="json") for item in evidence_items]
         if not excluded:
+            if variable is not None and query.temporal_resolution and query.vertical and reasons.get("temporal_resolution") == reasons.get("vertical") == "possible":
+                compatible = same_constraint_rows_possible(variable.temporal.resolutions, variable.vertical, query.temporal_resolution, query.vertical, query.temporal)
+                if compatible is False:
+                    reasons["temporal_resolution"] = reasons["vertical"] = "unknown"
+                    evidence["vertical"]["reason"] = "conditional cadence and level lack a common request row"
             verdict = "unknown" if "unknown" in reasons.values() else "possible" if "possible" in reasons.values() else "confirmed"
             matches.append({"match": verdict, "criteria": reasons, "evidence": evidence, "variable": variable.identifier if variable else None})
     if not matches:

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from dataskunk.core.models.metadata import Dataset
-from dataskunk.explorer.enrichment import ecmwf_documentation, ecmwf_forms
+from dataskunk.explorer.enrichment import ecmwf_documentation, ecmwf_forms, eccodes_semantics
 from dataskunk.explorer.enrichment.base import MetadataCache, digest, now
 from dataskunk.explorer.normalization.scientific_sources import correct_source_classifications
 from dataskunk.explorer.providers.api_base import contains_redaction, scrub, secret_variants
@@ -62,6 +62,7 @@ def run(input_path, output_path, inventory_path, stac_cache, docs_cache, paramet
     documents = MetadataCache(docs_cache, stac_cache, offline=True)
     parameters = MetadataCache(parameter_cache_path, stac_cache, offline=True)
     zarr = MetadataCache(zarr_cache, stac_cache, offline=True)
+    eccodes = MetadataCache(Path('.cache/phase3/eccodes'), stac_cache, offline=True)
     secrets = {}
     for provider in ('cds','ads','cmems'):
         try: credential = load(provider)
@@ -96,6 +97,17 @@ def run(input_path, output_path, inventory_path, stac_cache, docs_cache, paramet
                             counts[provider]['native_coordinate_evidence'] += native_axes(dataset,doc,zarr,secrets=secrets[provider])
                 for entry in registry:
                     if provider != entry.get('provider') or dataset.identifier not in entry.get('dataset_identifiers',[]): continue
+                    if entry['parser'] == 'eccodes_conditional_cf':
+                        from dataskunk.explorer.normalization.science_audit import CF95, parse_table
+                        cf_raw=eccodes.read(entry['url'],fetch=False); param_raw=eccodes.read(entry['param_url'],fetch=False); table_raw=zarr.read(CF95,fetch=False)
+                        if not cf_raw or not param_raw or not table_raw or digest(cf_raw)!=entry['sha256'] or digest(param_raw)!=entry['param_sha256'] or digest(table_raw)!=entry['cf_table_sha256']:
+                            errors['eccodes_or_cf_source_missing_or_changed'] += 1; continue
+                        candidates=eccodes_semantics.conditional_cf_candidates(param_raw,cf_raw)
+                        counts[provider].update(eccodes_semantics.apply(dataset,candidates,parse_table(table_raw),cf_source=entry['url'],cf_checksum=digest(cf_raw),
+                            param_source=entry['param_url'],param_checksum=digest(param_raw),retrieved_at=eccodes.sources[entry['url']].get('retrieved_at'),allowed_ids=set(entry['allowed_param_ids']),
+                            vocabulary_source=CF95,vocabulary_checksum=digest(table_raw)))
+                        source_checksums[entry['url']]=digest(cf_raw);source_checksums[entry['param_url']]=digest(param_raw);source_checksums[CF95]=digest(table_raw)
+                        continue
                     url = entry['url']; raw = documents.read(url,fetch=False); meta = documents.sources.get(url,{})
                     if raw is None or digest(raw) != entry['sha256']:
                         errors['configured_document_missing_or_changed'] += 1; continue
@@ -104,12 +116,16 @@ def run(input_path, output_path, inventory_path, stac_cache, docs_cache, paramet
                         counts[provider].update(ecmwf_documentation.apply(dataset,raw,url,digest(raw),meta.get('retrieved_at'),secrets=secrets[provider]))
                     elif entry['parser'] == 'ecmwf_parameter_table':
                         counts[provider].update(ecmwf_documentation.apply_parameters(dataset,raw,url,digest(raw),meta.get('retrieved_at'),entry['table_indices'],parameters,secrets=secrets[provider]))
+                    elif entry['parser'] == 'conditional_nominal':
+                        counts[provider].update(ecmwf_documentation.apply_conditional_nominal(dataset,raw,url,digest(raw),meta.get('retrieved_at'),entry,secrets=secrets[provider]))
+                    elif entry['parser'] == 'pressure_request_options':
+                        counts[provider].update(ecmwf_documentation.apply_pressure_options(dataset,raw,url,digest(raw),meta.get('retrieved_at')))
                 output = (dataset.model_dump_json()+'\n').encode(); output_hash.update(output); out.write(output); records += 1
         temporary.replace(output_path)
     finally: temporary.unlink(missing_ok=True)
     result = {'version':'phase3-1','executed_at_utc':now(),'source_sha256':raw_hash.hexdigest(),'output_sha256':output_hash.hexdigest(),
               'inventory_sha256':digest(inventory_bytes),'registry_sha256':digest(registry_bytes),'datasets':records,'providers':{k:dict(v) for k,v in counts.items()},
-              'errors':dict(errors),'metadata_requests':documents.requests+parameters.requests+zarr.requests,
+              'errors':dict(errors),'metadata_requests':documents.requests+parameters.requests+zarr.requests+eccodes.requests,
               'source_checksums':source_checksums,'parameter_sources':parameters.sources,'native_zarr_sources':zarr.sources}
     output_path.with_suffix(output_path.suffix+'.manifest.json').write_text(json.dumps(result,indent=2)+'\n')
     return result

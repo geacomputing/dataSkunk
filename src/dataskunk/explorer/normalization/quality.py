@@ -6,6 +6,8 @@ import csv
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+import re
+from urllib.parse import urlsplit
 
 from dataskunk.core.models.metadata import Dataset
 from dataskunk.explorer.discovery.query import load_aliases, parse_time
@@ -18,6 +20,16 @@ def reconcile(conflict, aliases):
     field = conflict.get("field")
     detail = conflict.get("details") or {}
     left, right = detail.get("original"), detail.get("candidate")
+    if field in {"license", "licence"} and isinstance(left, str) and isinstance(right, str):
+        def spdx(value):
+            parsed = urlsplit(value)
+            if parsed.scheme:
+                if parsed.scheme != 'https' or parsed.hostname != 'spdx.org' or parsed.query or parsed.fragment or parsed.username or parsed.password: return None
+                match = re.fullmatch(r'/licenses/([A-Za-z0-9][A-Za-z0-9.+-]*?)(?:\.html)?/?', parsed.path)
+                return match.group(1) if match else None
+            return value if re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.+-]*', value) else None
+        a,b=spdx(left),spdx(right)
+        return {"status":"equivalent" if a and a==b else "unknown", "policy":"preserve both; SPDX identifier/official URL comparison"}
     if field in {"temporal_start", "temporal_end"}:
         try: return {"status": "equivalent" if parse_time(left, allow_naive=False) == parse_time(right, allow_naive=False) else "conflict", "policy": "preserve both; do not select automatically"}
         except (ValueError, TypeError): return {"status": "unknown", "policy": "preserve both; manual review"}

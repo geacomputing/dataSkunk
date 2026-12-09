@@ -6,7 +6,7 @@ from collections import Counter
 from html.parser import HTMLParser
 
 from dataskunk.core.models.metadata import Claim, MetadataStatus, Provenance
-from dataskunk.explorer.normalization.science import unit_equivalence
+from dataskunk.explorer.normalization.science import resolution, unit_equivalence
 from dataskunk.explorer.providers.api_base import contains_redaction, scrub
 
 
@@ -163,4 +163,66 @@ def apply_parameters(dataset, raw, source, checksum, retrieved_at, table_indices
                           semantic_validation={'param_id':row['param_id'],'binding_source':source,'binding_checksum':checksum})
             if all(c.model_dump_json()!=claim.model_dump_json() for c in variable.descriptions):
                 variable.descriptions.append(claim); counts['parameter_descriptions_added'] += 1
+    return counts
+
+
+def apply_conditional_nominal(dataset, raw, source, checksum, retrieved_at, spec, *, secrets=()):
+    """Combine explicit product documentation with exact conditional request rows."""
+    from dataskunk.explorer.normalization.request_constraints import constraint_candidates
+    counts = Counter(); variable = next((v for v in dataset.variables if v.identifier == spec['variable']), None)
+    if variable is None: return counts
+    parser = _Text(); parser.feed(raw.decode('utf-8')); text = ' '.join(' '.join(parser.parts).split())
+    match = re.search(spec['note_pattern'], text, re.I)
+    if not match: counts['documented_nominal_note_not_found'] += 1; return counts
+    note = scrub(match.group(0), secrets)
+    if contains_redaction(note): counts['redacted_nominal_note_skipped'] += 1; return counts
+    duration = resolution(spec['duration'])
+    if duration.get('status') != 'normalized' or duration.get('unit') != 's':
+        counts['nominal_duration_invalid'] += 1; return counts
+    rows = [r for r in constraint_candidates(dataset, variable=spec['variable'], product_type=spec['product_type'])
+            if r['selectable_time_spacing_seconds'] == duration['value']]
+    if not rows: counts['nominal_constraint_rows_not_found'] += 1; return counts
+    provenance = Provenance(source=source, checksum=checksum, retrieved_at=retrieved_at,
+                            path='product guidance: '+spec['variable'], method='official product note and matching conditional request rows',
+                            origin='derived', scope='variable:'+variable.identifier)
+    conditions = [{'row_index':row['row_index'], 'provenance':row['provenance'],
+                   'selection':{key:row['row'][key] for key in ('year','month','day','time','product_type') if key in row['row']}} for row in rows]
+    claim = Claim(value=spec['duration'], status=MetadataStatus.VALID, provenance=provenance,
+                  semantic_validation={'conditional_nominal':True, 'product_type':spec['product_type'],
+                                       'constraint_rows':conditions, 'source_note':note,
+                                       'content_update':spec.get('content_update'), 'actual_availability':'unknown'})
+    if all(c.model_dump_json()!=claim.model_dump_json() for c in variable.temporal.resolutions):
+        variable.temporal.resolutions.append(claim); counts['conditional_nominal_resolution_added'] += 1
+    return counts
+
+
+def apply_pressure_options(dataset, raw, source, checksum, retrieved_at):
+    """Record documented hPa request levels with their exact conditional rows."""
+    from collections import defaultdict
+    from dataskunk.core.models.metadata import Axis
+    from dataskunk.explorer.normalization.request_constraints import constraint_candidates
+    counts = Counter(); parser = _Text(); parser.feed(raw.decode('utf-8')); text = ' '.join(' '.join(parser.parts).split())
+    match = re.search(r'Pressure levels\s*\(hPa\)\s*:\s*([0-9/]+)', text, re.I)
+    if not match: counts['pressure_level_documentation_missing'] += 1; return counts
+    documented = {int(x) for x in match.group(1).split('/') if x.isdigit()}
+    for variable in dataset.variables:
+        grouped = defaultdict(list)
+        for entry in constraint_candidates(dataset, variable=variable.identifier):
+            raw_levels = entry['row'].get('pressure_level')
+            if not isinstance(raw_levels,list) or not raw_levels: continue
+            if not all(isinstance(value,str) and value.isdigit() and int(value) in documented for value in raw_levels):
+                counts['pressure_constraint_unrecognized_levels'] += 1; continue
+            levels = tuple(sorted({int(value) for value in raw_levels}))
+            grouped[levels].append({'row_index':entry['row_index'], 'provenance':entry['provenance'],
+                                    'selection':{key:entry['row'][key] for key in ('year','month','day','time','product_type') if key in entry['row']}})
+        for levels, conditions in grouped.items():
+            source_provenance=conditions[0]['provenance']
+            provenance=Provenance(**{**source_provenance,'path':(source_provenance.get('path') or 'constraints')+'.pressure_level',
+                'method':'provider conditional request level selections; units verified in ERA5 documentation','origin':'derived','scope':'variable:'+variable.identifier})
+            axis=Axis(name='pressure_level',kind='spatial',axis='z',standard_name='air_pressure',unit='hPa',values=list(levels),provenance=provenance,
+                extensions={'request_option_only':True,'constraint_rows':conditions,
+                            'unit_evidence':{'source':source,'sha256':checksum,'retrieved_at':retrieved_at,'path':'Pressure levels (hPa)'},
+                            'actual_availability':'unknown'})
+            if all(a.model_dump_json()!=axis.model_dump_json() for a in variable.vertical):
+                variable.vertical.append(axis);counts['conditional_pressure_axes_added']+=1
     return counts

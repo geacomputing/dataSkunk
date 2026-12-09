@@ -26,6 +26,39 @@
       "binding": "official ERA5 parameter table for pressure-level variables",
       "parser": "ecmwf_parameter_table",
       "table_indices": [13]
+    },
+    {
+      "provider": "cds",
+      "dataset_identifiers": ["reanalysis-era5-single-levels"],
+      "url": "https://confluence.ecmwf.int/spaces/CKB/pages/76414402",
+      "sha256": "52c7f3e184cc534f27c2d64af7c49e86ca09b38b13775a3040ad0a2a9ed6d7d8",
+      "binding": "official ERA5 guidance plus same-variable reanalysis request constraints",
+      "parser": "conditional_nominal",
+      "variable": "sea_surface_temperature",
+      "product_type": "reanalysis",
+      "note_pattern": "Sea surface temperature and sea-ice cover.{0,220}?updated once daily",
+      "duration": "PT1H",
+      "content_update": "daily"
+    },
+    {
+      "provider": "cds",
+      "dataset_identifiers": ["reanalysis-era5-pressure-levels"],
+      "url": "https://confluence.ecmwf.int/spaces/CKB/pages/76414402",
+      "sha256": "52c7f3e184cc534f27c2d64af7c49e86ca09b38b13775a3040ad0a2a9ed6d7d8",
+      "binding": "official documented pressure levels and exact variable request constraints",
+      "parser": "pressure_request_options"
+    },
+    {
+      "provider": "cds",
+      "dataset_identifiers": ["reanalysis-era5-pressure-levels"],
+      "url": "https://raw.githubusercontent.com/ecmwf/eccodes/b56e4125428472d5aa77d1269a7e2bcf05d8c224/definitions/grib1/localConcepts/ecmf/cfName.def",
+      "sha256": "238b0220b145016ccf6c3ab847781a7248e755a6c9d886a7ef28c3b67ee230b8",
+      "param_url": "https://raw.githubusercontent.com/ecmwf/eccodes/b56e4125428472d5aa77d1269a7e2bcf05d8c224/definitions/grib1/localConcepts/ecmf/paramId.def",
+      "param_sha256": "9735a1c999047d681154cb8b98ba49a8575ee7dfc1befcfe742a6776629db3df",
+      "cf_table_sha256": "d202558c2f2d0bf99e9fd4fbf8b8450902c56e09e7974b70b8726e740bbd51ba",
+      "allowed_param_ids": [130, 131, 132, 133],
+      "binding": "conditional exact ecCodes GRIB1 rules; actual encoding not verified",
+      "parser": "eccodes_conditional_cf"
     }
   ]
 }

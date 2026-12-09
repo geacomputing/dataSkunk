@@ -34,6 +34,12 @@ def classify(document: dict[str, Any]) -> list[dict[str, str]]:
             normalized = value.strip().lower().replace("-", " ").replace("_", " ")
             labels = {"regular": "regular_grid", "regular grid": "regular_grid", "regular latitude longitude": "regular_grid", "irregular": "irregular_grid", "irregular grid": "irregular_grid", "curvilinear": "irregular_grid", "unstructured": "unstructured_mesh", "unstructured mesh": "unstructured_mesh"}
             if normalized in labels: add(labels[normalized], "confirmed", path, value)
+    product_labels = {"reanalysis":"reanalysis", "forecast":"forecast", "analysis":"analysis", "numerical model":"numerical_model", "observations":"observation_product", "observation":"observation_product", "static auxiliary":"static_auxiliary", "derived observation":"derived_observational_product"}
+    for key in ("product_type", "productType", "product_kind"):
+        value = props.get(key)
+        if isinstance(value,str):
+            label = product_labels.get(value.strip().lower().replace('_',' ').replace('-',' '))
+            if label: add(label, "confirmed", "properties."+key, value)
     for key in ("source", "sources", "platform", "platform_type", "observation_type"):
         value = props.get(key)
         for text in value if isinstance(value, list) else [value]:
@@ -49,7 +55,8 @@ def classify(document: dict[str, Any]) -> list[dict[str, str]]:
                     add("in_situ_source", "possible", "properties." + key, text)
             if "drifter" in lower or "drifting buoy" in lower: add("drifter", "confirmed" if key == "platform_type" and lower.strip() in {"drifter", "drifting buoy"} else "possible", "properties." + key, text)
             if key == "platform_type" and lower.strip() in {"fixed station", "mooring", "fixed mooring"}: add("fixed_station", "confirmed", "properties." + key, text)
-            if "numerical model" in lower or "ocean model" in lower or "atmospheric model" in lower: add("numerical_model", "confirmed" if key in {"source", "sources"} and lower.strip() in {"numerical model", "numerical models"} else "possible", "properties." + key, text)
+            if "numerical model" in lower or "ocean model" in lower or "atmospheric model" in lower:
+                add("numerical_model_source", "possible", "properties." + key, text)
     variables = props.get("cube:variables") or document.get("cube:variables") or {}
     dimensions = props.get("cube:dimensions") or document.get("cube:dimensions") or {}
     if isinstance(dimensions, dict):

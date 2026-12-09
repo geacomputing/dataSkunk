@@ -19,7 +19,12 @@ def normalize_bbox(value):
     if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in value):
         return None
     west, south, east, north = value
-    if not (-90 <= south < north <= 90): return None
+    # Treat only sub-nanodegree overshoot as floating-point representation
+    # noise. The original source remains an invalid, preserved claim.
+    tolerance = 1e-9
+    if not (-90-tolerance <= south < north <= 90+tolerance): return None
+    south = max(-90.0, south); north = min(90.0, north)
+    if south >= north: return None
     if not (-180 <= west <= 360 and -180 <= east <= 360): return None
     if west == east: return None
     if east - west == 360:
@@ -40,8 +45,8 @@ def derived_bbox_claims(claims):
         normalized = normalize_bbox(original.value)
         if original.status != MetadataStatus.INVALID or normalized is None or original.conflict: continue
         raw = original.value[0] if isinstance(original.value, list) and len(original.value) == 1 else original.value
-        if isinstance(raw, (tuple, list)) and (raw[0] > 180 or raw[2] > 180):
+        if isinstance(raw, (tuple, list)) and (raw[0] > 180 or raw[2] > 180 or raw[1] < -90 or raw[3] > 90):
             derived.append(Claim(value=normalized, status=MetadataStatus.VALID,
-                provenance=original.provenance.model_copy(update={"origin": "derived", "method": "0–360 longitude envelope normalized to WGS84"}),
+                provenance=original.provenance.model_copy(update={"origin": "derived", "method": "WGS84 longitude convention or sub-nanodegree latitude tolerance normalization"}),
                 validation_detail="Derived from published longitude convention; original claim retained"))
     return derived
