@@ -1,0 +1,12 @@
+{
+  "source_url": "https://cfconventions.org/Data/cf-standard-names/95/src/cf-standard-name-table.xml",
+  "source_sha256": "d202558c2f2d0bf99e9fd4fbf8b8450902c56e09e7974b70b8726e740bbd51ba",
+  "table_version": "95",
+  "canonical_name": "sea_surface_height_above_geoid",
+  "canonical_units": "m",
+  "aliases": [
+    "sea_surface_elevation",
+    "sea_surface_elevation_anomaly"
+  ],
+  "scope": "Pinned excerpts from the official CF table, used for independently checked alias queries."
+}

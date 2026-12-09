@@ -78,3 +78,72 @@ def test_manually_reviewed_provider_coverage_assertions():
         result = evaluate(Dataset.model_validate(row), Query(**assertion["query"]))
         assert result is not None
         assert result["match"] == assertion["expected_metadata_match"]
+
+
+def test_manually_reviewed_multidimensional_source_assertions():
+    from dataskunk.core.models.metadata import Dataset
+    from dataskunk.explorer.discovery.query import Query, evaluate
+    from dataskunk.explorer.sync.discovery import normalize_discovered
+    assertions = json.loads(Path("config/reference_multidimensional_assertions.json").read_text())
+    fixtures = {item["dataset_id"]: item for item in (json.loads(line) for line in Path("tests/fixtures/reference60_stac.jsonl").open())}
+    assert assertions["status"] == "partial_source_review" and len(assertions["checks"]) == 20
+    for assertion in assertions["checks"]:
+        item = fixtures[assertion["dataset_id"]]
+        assert item["source_sha256"] == assertion["source_sha256"]
+        source = item["document"]["properties"]["cube:variables"][assertion["variable_id"]]
+        assert source["standardName"] == assertion["published_variable"]["standardName"]
+        assert source["dimensions"] == assertion["published_variable"]["dimensions"]
+        assert item["document"]["bbox"] == assertion["published_bbox"]
+        props = item["document"]["properties"]
+        assert [props["start_datetime"], props["end_datetime"]] == assertion["published_interval"]
+        for name, axis in assertion["published_dimensions"].items():
+            original = props["cube:dimensions"][name]
+            for key in ("axis", "unit", "step", "extent"):
+                if key in axis: assert axis[key] == original[key]
+            if "values" in axis:
+                assert axis["values"] == original["values"][:1000]
+                assert axis["values_count"] == len(original["values"])
+        row = normalize_discovered(item["provider"], item["dataset_id"], item["source_url"], item["document"], inventory_path=Path("fixture"), inventory_hash="fixture", inventory_timestamp="2026-12-09T12:00:00Z")
+        result = evaluate(Dataset.model_validate(row), Query(**assertion["query"]))
+        assert result is not None
+        assert result["match"] == assertion["expected_metadata_match"], assertion["dataset_id"]
+
+
+def test_manually_reviewed_unknown_vertical_and_observation_cases():
+    from dataskunk.core.models.metadata import Dataset
+    from dataskunk.explorer.discovery.query import Query, evaluate
+    from dataskunk.explorer.sync.discovery import normalize_discovered
+    assertions = json.loads(Path("config/reference_unknown_assertions.json").read_text())
+    fixtures = {item["dataset_id"]: item for item in (json.loads(line) for line in Path("tests/fixtures/reference60_stac.jsonl").open())}
+    assert assertions["status"] == "partial_source_review" and len(assertions["checks"]) == 9
+    for assertion in assertions["checks"]:
+        item = fixtures[assertion["dataset_id"]]
+        assert item["source_sha256"] == assertion["source_sha256"]
+        document = item["document"]
+        props = document.get("properties") or {}
+        assert not any(props.get(key) for key in ("featureType", "feature_type", "featureTypes", "cf_role", "platform", "platform_type", "observation_type"))
+        assert not document.get("cf_role")
+        assert not any(isinstance(v, dict) and v.get("cf_role") for v in (props.get("cube:variables") or {}).values())
+        row = normalize_discovered(item["provider"], item["dataset_id"], item["source_url"], document, inventory_path=Path("fixture"), inventory_hash="fixture", inventory_timestamp="2026-12-09T12:00:00Z")
+        result = evaluate(Dataset.model_validate(row), Query(**assertion["query"]))
+        assert result is not None and result["match"] == assertion["expected_metadata_match"]
+
+
+def test_official_cf_aliases_match_published_variable_without_data_claims():
+    from dataskunk.core.models.metadata import Dataset
+    from dataskunk.explorer.discovery.query import Query, evaluate
+    from dataskunk.explorer.sync.discovery import normalize_discovered
+    reference = json.loads(Path("config/reference_cf_aliases.json").read_text())
+    fixtures = (json.loads(line) for line in Path("tests/fixtures/reference60_stac.jsonl").open())
+    item = next(row for row in fixtures if row["dataset_id"] == "cmems_obs-sl_glo_phy-ssh_my_allsat-l4-duacs-0.125deg_P1D_202411")
+    source = item["document"]["properties"]["cube:variables"]["adt"]
+    assert source["standardName"] == reference["canonical_name"] and source["unit"] == reference["canonical_units"]
+    row = normalize_discovered(item["provider"], item["dataset_id"], item["source_url"], item["document"], inventory_path=Path("fixture"), inventory_hash="fixture", inventory_timestamp="2026-12-09T12:00:00Z")
+    model = Dataset.model_validate(row)
+    variable = next(v for v in model.variables if v.identifier == "adt")
+    variable.standard_names[0].semantic_validation = {"status": "valid", "table": reference["source_url"], "table_sha256": reference["source_sha256"]}
+    aliases = {alias: reference["canonical_name"] for alias in reference["aliases"]}
+    for alias in reference["aliases"]:
+        result = evaluate(model, Query(variable=alias, bbox=(20, 33, 25, 40), temporal=("2020-06-01", "2020-06-02")), aliases)
+        assert result is not None and result["match"] == "possible"
+        assert result["criteria"]["variable"] == "confirmed"

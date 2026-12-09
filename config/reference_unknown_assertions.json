@@ -1,0 +1,123 @@
+{
+  "status": "partial_source_review",
+  "scope": "Nine manually specified negative-knowledge checks. Unknown reflects absent inspected evidence, not absence of scientific data.",
+  "checks": [
+    {
+      "provider": "cds",
+      "dataset_id": "reanalysis-era5-pressure-levels",
+      "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-pressure-levels",
+      "source_sha256": "1772c8bdb96d22dca7d5368dc63644fd721092b9bef672ed322d7f8bd7313809",
+      "query": {
+        "variable": "air_temperature",
+        "vertical": [
+          "pressure",
+          500,
+          1000,
+          "hPa"
+        ]
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cds",
+      "dataset_id": "reanalysis-carra-height-levels",
+      "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-carra-height-levels",
+      "source_sha256": "d548d0d10a244e41b55be516a233429742d392fe3c164649be585cf1dc494b56",
+      "query": {
+        "variable": "air_temperature",
+        "vertical": [
+          "altitude",
+          1000,
+          10000,
+          "m"
+        ]
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cds",
+      "dataset_id": "reanalysis-carra-model-levels",
+      "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-carra-model-levels",
+      "source_sha256": "dc3002eea8ce995deeb32251303e9a95a58c75e4899ae38bf280c48438ed6568",
+      "query": {
+        "variable": "air_temperature",
+        "vertical": [
+          "model_level",
+          1,
+          60,
+          "1"
+        ]
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cds",
+      "dataset_id": "satellite-sea-surface-temperature",
+      "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/satellite-sea-surface-temperature",
+      "source_sha256": "b891488c8dbfef8fc5efb9478d9b14e69565d78de78f3cff7ddc7da595ab2621",
+      "query": {
+        "classification": "satellite_observation"
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cds",
+      "dataset_id": "insitu-observations-surface-marine",
+      "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/insitu-observations-surface-marine",
+      "source_sha256": "f0a2366d8821c63ee8c11c828c4775b3ad3a490c3d0549521bd3fc4fe0b8917d",
+      "query": {
+        "classification": "in_situ_measurement"
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cmems",
+      "dataset_id": "cmems_obs-ins_glo_phy-cur_my_drifter_PT1H_202511--ext--history",
+      "source_url": "https://stac.marine.copernicus.eu/metadata/INSITU_GLO_PHY_UV_DISCRETE_MY_013_044/cmems_obs-ins_glo_phy-cur_my_drifter_PT1H_202511--ext--history/dataset.stac.json",
+      "source_sha256": "68ec626e38498427b0a59052820f8cc73ee6d453eff30b71f7f950b688c72cc5",
+      "query": {
+        "classification": "trajectory"
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cmems",
+      "dataset_id": "cmems_obs-ins_glo_phy-cur_my_argo_irr_202511--ext--history",
+      "source_url": "https://stac.marine.copernicus.eu/metadata/INSITU_GLO_PHY_UV_DISCRETE_MY_013_044/cmems_obs-ins_glo_phy-cur_my_argo_irr_202511--ext--history/dataset.stac.json",
+      "source_sha256": "e4d21a11064705e28d4479b0315c6eb812fa509af59a985b4717e2e9ecebc62f",
+      "query": {
+        "classification": "vertical_profile"
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cmems",
+      "dataset_id": "cmems_obs-ins_glo_phy-cur_my_glider_irr_202511--ext--history",
+      "source_url": "https://stac.marine.copernicus.eu/metadata/INSITU_GLO_PHY_UV_DISCRETE_MY_013_044/cmems_obs-ins_glo_phy-cur_my_glider_irr_202511--ext--history/dataset.stac.json",
+      "source_sha256": "e3c7bb32fee549901efa2b826ea71bc3e8e3e39bb4674b217683fe4982612541",
+      "query": {
+        "classification": "vertical_profile"
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    },
+    {
+      "provider": "cmems",
+      "dataset_id": "global_omi_natlantic_amoc_26N_profile_202411",
+      "source_url": "https://stac.marine.copernicus.eu/metadata/GLOBAL_OMI_NATLANTIC_amoc_26N_profile/global_omi_natlantic_amoc_26N_profile_202411/dataset.stac.json",
+      "source_sha256": "39d8ff778373fb14c7f48769e1830ad907d00e866772446c57929d05dc9af0ea",
+      "query": {
+        "classification": "vertical_profile"
+      },
+      "expected_metadata_match": "unknown",
+      "basis": "The cached collection/item does not explicitly establish the queried variable/vertical semantics or CF observation feature type. Dataset names are not used as evidence."
+    }
+  ]
+}

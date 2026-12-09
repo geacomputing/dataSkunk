@@ -93,3 +93,9 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 
 - Added 20 manually specified spatial-temporal source checks across all 16 ADS collections and four CDS datasets. The independent expected outcomes come from stored provider bbox/interval evidence, not from discovery output. All 20 matched; malformed 0–360 bounds remain unknown.
 - Together with the 20 Marine variable identity assertions this is partial source review, not a fully reviewed 60-dataset/20-multidimensional-query truth matrix; no global precision claim is made.
+
+## Multidimensional and CF evidence checkpoint
+
+- Added 20 manually specified variable-bound spatial, temporal, resolution and vertical assertions from ten Marine source records; all matched expected possible/unknown results. Nine further source assertions cover missing pressure, altitude, model-level and observation-feature evidence without relying on titles.
+- Added two independently extracted CF v95 aliases, linked to the official table checksum, and verified them against a published Marine variable. Across these and earlier assertions, 39 of the 60 candidates have at least one source-reviewed check (16 ADS, 9 CDS, 14 CMEMS). This is not a full 60-by-20 ground-truth matrix; no global precision claim is made.
+- Current warm benchmark after timezone handling: 21 checked queries, nearest-rank p95 1.601 s (range 1.338–1.638 s); a quality report ran concurrently near the start. Full offline suite: 74 passed. Marine live process isolation and durable queue worker integration remain open.
