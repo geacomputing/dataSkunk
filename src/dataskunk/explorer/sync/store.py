@@ -103,6 +103,8 @@ class SnapshotStore:
                     changes.append((provider, identifier, "retirement_declared", old[key][0], object_hash))
                 if item.get("catalogue_status") == "not_listed" and old[key][2].get("catalogue_status") != "not_listed":
                     changes.append((provider, identifier, "removed_from_catalogue", old[key][0], object_hash))
+                if item.get("catalogue_status") == "listed" and old[key][2].get("catalogue_status") == "not_listed":
+                    changes.append((provider, identifier, "relisted", old[key][0], object_hash))
         for (provider, identifier), (old_hash, old_semantic, body) in old.items():
             if (provider, identifier) in current: continue
             if complete.get(provider) is True:
@@ -125,22 +127,24 @@ class SnapshotStore:
                 self.db.executemany("INSERT OR IGNORE INTO objects VALUES (?,?)", objects.items())
                 self.db.executemany("INSERT INTO snapshot_records VALUES (?,?,?,?,?,?)", [(snapshot_id, p, i, h, semantic, int(seen)) for (p, i), (h, semantic, seen, _) in current.items()])
                 self.db.executemany("INSERT INTO changes VALUES (?,?,?,?,?,?)", [(snapshot_id, *change) for change in changes])
-                queue = {(provider, identifier) for provider, identifier, kind, _, _ in changes if kind in {"added", "source_modified", "modified_unknown_source"}}
+                queue = {(provider, identifier) for provider, identifier, kind, _, _ in changes if kind in {"added", "relisted", "source_modified", "modified_unknown_source"}}
                 self.db.executemany("""INSERT INTO enrichment_queue(provider,dataset_id,snapshot_id) VALUES (?,?,?)
                     ON CONFLICT(provider,dataset_id) DO UPDATE SET snapshot_id=excluded.snapshot_id,
                     revision=enrichment_queue.revision+1, state='pending', owner=NULL, lease_until=NULL, lease_token=NULL""",
                     [(provider, identifier, snapshot_id) for provider, identifier in sorted(queue)])
+                removed = {(provider, identifier) for provider, identifier, kind, _, _ in changes if kind in {"removed", "removed_from_catalogue"}}
+                self.db.executemany("UPDATE enrichment_queue SET state='cancelled',revision=revision+1,owner=NULL,lease_until=NULL,lease_token=NULL WHERE provider=? AND dataset_id=?", sorted(removed))
         except BaseException:
             self.db.rollback(); raise
         return snapshot_id, changes, True
 
     def enrichment_plan(self, snapshot_id):
-        rows = self.db.execute("SELECT DISTINCT provider,dataset_id FROM changes WHERE snapshot_id=? AND kind IN ('added','source_modified','modified_unknown_source') ORDER BY provider,dataset_id", (snapshot_id,))
+        rows = self.db.execute("SELECT DISTINCT provider,dataset_id FROM changes WHERE snapshot_id=? AND kind IN ('added','relisted','source_modified','modified_unknown_source') ORDER BY provider,dataset_id", (snapshot_id,))
         return [{"provider": p, "dataset_id": i} for p, i in rows]
 
     def pending_enrichment(self):
         """Return unfinished work, including currently leased tasks."""
-        rows = self.db.execute("SELECT provider,dataset_id,revision,state FROM enrichment_queue WHERE state != 'done' ORDER BY provider,dataset_id")
+        rows = self.db.execute("SELECT provider,dataset_id,revision,state FROM enrichment_queue WHERE state IN ('pending','leased') ORDER BY provider,dataset_id")
         return [{"provider": p, "dataset_id": i, "revision": r, "state": state} for p, i, r, state in rows]
 
     def claim_enrichment(self, owner, lease_seconds=300, *, now=None):

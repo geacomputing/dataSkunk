@@ -54,3 +54,9 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 ## Cached Marine parser isolation
 
 - Removed process-wide logging/output suppression from the public cached-STAC parsing path; a real sanitized Marine fixture produced 66 claims and the full suite passed 59 tests. Authenticated/live client paths still use global suppression/interception and remain a security priority.
+
+## New-record synchronization checkpoint
+
+- The sync workflow now ingests newly listed STAC records from cache or allowlisted official catalogue URLs, with bounded metadata requests, no redirects and sanitized cache writes. Missing/invalid new records mark the provider snapshot incomplete.
+- Newly ingested records enter the durable enrichment queue; removals cancel unfinished work and relisting requeues it. This is STAC-only ingestion: the baseline-specific provider harvester is not yet wired to lease and acknowledge new queue records.
+- Offline integration tests cover insert, replay, removal and re-add; a fake online response tests secret scrubbing. A replay of the actual 2,024-record inventory found zero new IDs, preserved 2,024 pending tasks and took 30.679 seconds. Full suite: 64 passed.
