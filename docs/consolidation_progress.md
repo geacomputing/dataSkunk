@@ -82,3 +82,9 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 ## Resume: timestamp uncertainty
 
 - Preserved the in-progress change: source timestamps without timezone offsets no longer become implicit UTC for temporal or lifecycle matching or quality reconciliation. The `dataskunk` offline suite passes 70 tests.
+
+## ECMWF provider process isolation
+
+- CDS and ADS official clients now run in private persistent child processes. Credentials travel through pipes rather than command-line arguments, SDK output remains in the child, and every actual request is paced by the parent shared limiter. Worker failure returns fixed statuses. Synthetic tests cover raw credential output, redaction, parent logging state, concurrent calls, worker death and request accounting.
+- Live checks: datastores and cdsapi clients authenticated for both providers (2 metered requests each). ERA5 and CAMS metadata-only retrievals succeeded (9 and 10 claims; 7 requests each). No scientific data was requested.
+- Full offline suite: 70 passed. Marine live client still uses global suppression/interception; independent scientific reference review remains incomplete. The child transport currently requires POSIX pipe selection.

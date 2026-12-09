@@ -78,25 +78,74 @@ def test_cache_redacts_secrets_and_is_account_scoped(tmp_path):
     assert scrub({secret: "value"}, (secret,)) == {}
 
 
-def test_ecmwf_adapter_uses_metadata_methods_only_and_suppresses_secrets(monkeypatch, capsys):
+def test_ecmwf_adapter_isolates_sdk_output_and_meters_requests(tmp_path, monkeypatch, capsys, caplog):
+    import logging
+    import sys
+    import textwrap
+    package = tmp_path / "ecmwf" / "datastores"
+    package.mkdir(parents=True)
+    (package.parent / "__init__.py").write_text("")
+    (package / "__init__.py").write_text(textwrap.dedent("""
+        import logging
+        import os
+        from types import SimpleNamespace
+        class Client:
+            def __init__(self, **kwargs):
+                self.key = kwargs["key"]
+                self.session = kwargs["session"]
+            def check_authentication(self):
+                self.session.limiter.wait()
+                print(self.key)
+                os.write(2, self.key.encode())
+                logging.warning(self.key)
+                return {}
+            def get_collection(self, name):
+                self.session.limiter.wait()
+                if name == "error":
+                    raise RuntimeError(self.key)
+                return SimpleNamespace(json={"id": name, "description": self.key, "extent": {"spatial": {"bbox": [[0, 0, 1, 1]]}}, "links": []}, form=[{"name": "variable", "details": {"groups": [{"values": ["temperature", self.key]}]}}], constraints=[{"variable": ["temperature"]}])
+    """))
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     secret = "SECRET-credential-12345"
-    class Client:
-        def __init__(self, **kwargs): pass
-        def check_authentication(self): print(secret); return {}
-        def get_collection(self, name):
-            return SimpleNamespace(json={"id": name, "extent": {"spatial": {"bbox": [[0, 0, 1, 1]]}}, "links": []}, form=[{"name": "variable", "details": {"groups": [{"values": ["temperature"]}]}}], constraints=[{"variable": ["temperature"]}])
-    monkeypatch.setattr(ecmwf_api, "Client", Client)
-    adapter = ecmwf_api.ECMWFAdapter("cds", Credentials(key=secret), RateLimiter(0))
-    assert adapter.connect() == "authenticated"
-    claims, status = adapter.harvest("example")
-    assert status == "ok"
-    assert {"variables", "bounding_box", "request_constraints"} <= {c["field"] for c in claims}
-    assert secret not in capsys.readouterr().out
-    def fail(): raise RuntimeError(secret)
-    adapter._client.check_authentication = fail
-    monkeypatch.setattr(ecmwf_api, "Client", lambda **kw: adapter._client)
-    assert adapter.connect() == "connection_error"
-    assert secret not in capsys.readouterr().err
+    limiter = RateLimiter(0)
+    adapter = ecmwf_api.ECMWFAdapter("cds", Credentials(key=secret), limiter)
+    before = (logging.root.manager.disable, sys.stdout, sys.stderr)
+    try:
+        assert adapter.connect() == "authenticated"
+        assert secret not in str(adapter._process.args)
+        claims, status = adapter.harvest("example")
+        assert status == "ok"
+        assert {"variables", "bounding_box", "request_constraints"} <= {c["field"] for c in claims}
+        assert secret not in json.dumps(claims)
+        assert any(c["field"] == "variables" and c["validation_status"] == "undetermined" for c in claims)
+        assert limiter.requests == 2
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            parallel = list(pool.map(adapter.harvest, ("first", "second")))
+        assert all(status == "ok" for _, status in parallel)
+        assert limiter.requests == 4
+        other = ecmwf_api.ECMWFAdapter("ads", Credentials(key=secret), limiter)
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                connect_future = pool.submit(other.connect)
+                harvest_future = pool.submit(adapter.harvest, "third")
+                assert connect_future.result() == "authenticated"
+                assert harvest_future.result()[1] == "ok"
+            assert limiter.requests == 6
+        finally:
+            other.close()
+        logging.getLogger("unrelated").warning("visible concurrent diagnostic")
+        assert "visible concurrent diagnostic" in caplog.text
+        assert (logging.root.manager.disable, sys.stdout, sys.stderr) == before
+        assert adapter.harvest("error") == ([], "metadata_error")
+        adapter._process.kill()
+        adapter._process.wait()
+        assert adapter.harvest("example") == ([], "metadata_error")
+        assert adapter.harvest("example") == ([], "not_authenticated")
+        captured = capsys.readouterr()
+        assert secret not in captured.out + captured.err + caplog.text
+    finally:
+        adapter.close()
 
 
 def test_marine_uses_official_credential_check_without_writing(monkeypatch):
@@ -119,7 +168,7 @@ def test_missing_form_or_constraints_preserve_collection_metadata(monkeypatch):
         def constraints(self): raise requests.HTTPError(response=response)
     class Client:
         def get_collection(self, name): return Collection()
-    adapter = ecmwf_api.ECMWFAdapter("cds", Credentials(key="secret"), RateLimiter(0))
+    adapter = ecmwf_api._LocalECMWFAdapter("cds", Credentials(key="secret"), RateLimiter(0))
     adapter._client = Client()
     claims, status = adapter.harvest("example")
     assert status == "ok_partial"

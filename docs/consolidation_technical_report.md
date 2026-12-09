@@ -10,7 +10,7 @@ This is a checkpoint, not a completion report. It describes the local 2,024-data
 - Before/after field presence now uses the same assessed dataset-field cohort. For CMEMS both denominators are 49,779 and both present counts are 31,179. Presence is not validity or operational usefulness.
 - A compact query projection is 148,043,834 bytes for this snapshot. In one seven-query warm run, the full catalogue took 4.49–5.18 seconds per query and the projection 0.92–1.20 seconds. Complete result objects were identical for all seven queries. This is a small sample, not a statistically robust p95, and timing excludes source/projection checksum verification. The projection still scans linearly; callers must check `verify_fresh` against the original snapshot before relying on it.
 - A fresh local snapshot took 17.01 seconds and 546,340,864 bytes. An unchanged replay took 27.97 seconds and retained all 2,024 unfinished queue entries. Snapshot storage duplication and repeat-ingest performance have not yet been reduced.
-- The current `dataskunk` offline suite passes 69 tests. Synthetic cache tests include plain, URL-encoded and base64 credential canaries; this is not a comprehensive credential-security audit.
+- The current `dataskunk` offline suite passes 70 tests. Synthetic cache tests include plain, URL-encoded and base64 credential canaries; this is not a comprehensive credential-security audit.
 
 ## Reference set and outstanding acceptance criteria
 
@@ -33,3 +33,5 @@ Source review now includes 20 manually checked variable-identity assertions from
 The full catalogue was re-normalized into `reports/consolidation_renormalize/normalized_catalogue.jsonl` (2,024 records, zero reported errors). Variable claims now retain their actual source path and variable scope; source-change fingerprints ignore extraction-path-only corrections. Conflicted coverage claims remain unknown instead of causing confirmed matches or exclusions.
 
 After re-normalization, the final seven-query projection comparison matched the original result objects. A subsequent 21-sample warm run, including source and projection checksum verification on each query, had nearest-rank p95 1.643 s (range 1.329–1.656 s). This supersedes the earlier snapshot timings and remains a small, host-specific workload.
+
+CDS and ADS official client calls now execute in isolated child processes, without changing parent logging or output streams. Keys travel through a private pipe; actual requests are paced by the shared parent limiter. Both datastores and cdsapi authenticated for both providers; live metadata-only ERA5 and CAMS queries returned 9 and 10 claims respectively, each using 7 metered requests. Synthetic tests covered secret output, exception handling, shared pacing, concurrent calls and child failure. Marine live calls still use the old global controls; the process transport currently relies on POSIX pipes.
