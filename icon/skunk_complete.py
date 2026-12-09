@@ -4,7 +4,7 @@ from matplotlib.patches import Circle
 from matplotlib.animation import FuncAnimation, PillowWriter
 
 ENABLE_PUFF = True
-FPS = 15
+FPS = 30
 OUTPUT = 'skunk_complete.gif'
 
 import matplotlib.pyplot as plt
@@ -110,9 +110,34 @@ def update(frame):
 
 
 if __name__ == '__main__':
-    fig.set_size_inches(4,4)
+    fig.set_size_inches(4, 4)
     fig.patch.set_facecolor('white')
-    ax.set_xlim(-130,1285); ax.set_ylim(1240,-175)
-    ani = FuncAnimation(fig, update, frames=N, interval=1000/FPS, blit=True)
-    ani.save(Path(__file__).with_name(OUTPUT), writer=PillowWriter(fps=FPS), dpi=100)
+    ax.set_xlim(-130, 1285)
+    ax.set_ylim(1240, -175)
+
+    output_dir = Path(__file__).parent
+
+    # Export static PNG
+    fig.savefig(
+        output_dir / 'skunk.png',
+        dpi=300,
+        transparent=True,
+        bbox_inches='tight',
+        pad_inches=0.05
+    )
+
+    # Export animated GIF
+    ani = FuncAnimation(
+        fig, update,
+        frames=N,
+        interval=1000/FPS,
+        blit=True
+    )
+
+    ani.save(
+        output_dir / OUTPUT,
+        writer=PillowWriter(fps=FPS),
+        dpi=200
+    )
+
     plt.close(fig)

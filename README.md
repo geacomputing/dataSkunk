@@ -1,6 +1,6 @@
 # Data Skunk
 <p align="center">
-  <img src="dataSkunk.png" alt="Data Skunk Logo" width="250">
+  <img src="icon/skunk.png" alt="Data Skunk Logo" width="250">
 </p>
 
 **Right data, right place, right time. Data discovery stinks. Skunk does it for you.**
