@@ -78,3 +78,7 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - On the separately re-normalized 2,024-record snapshot, complete results from the v2 projection matched the source for all seven benchmark queries. In 21 warm runs including verification of both SHA-256 checksums, nearest-rank p95 was 1.643 s (range 1.329–1.656 s). This is a local benchmark, not a guarantee for other workloads.
 - 20 manually reviewed positive variable identity assertions cover 10 Marine datasets only. The 60-dataset cross-provider scientific ground truth and 20 multidimensional query answers remain incomplete.
 - Next critical actions: isolate authenticated/live provider clients without global process mutation, connect durable queue tasks to provider enrichment and normalization, and complete independent cross-provider reference review.
+
+## Resume: timestamp uncertainty
+
+- Preserved the in-progress change: source timestamps without timezone offsets no longer become implicit UTC for temporal or lifecycle matching or quality reconciliation. The `dataskunk` offline suite passes 70 tests.

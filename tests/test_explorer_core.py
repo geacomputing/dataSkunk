@@ -143,7 +143,7 @@ def test_variable_query_binds_coverage_and_never_uses_another_variable():
     def box_claim(bounds):
         return Claim(value=bounds, status=MetadataStatus.VALID)
     def time_claim(start, end):
-        return Claim(value=[start, end], status=MetadataStatus.VALID)
+        return Claim(value=[start + "T00:00:00Z", end + "T00:00:00Z"], status=MetadataStatus.VALID)
     dataset = Dataset(
         identifier="mixed", provider=Provider(identifier="test"), extensions={"variable_inventory_complete": True},
         variables=[
@@ -324,7 +324,7 @@ def test_combined_constraints_cannot_mix_variables_with_same_cf_name():
     def variable(identifier, bounds, start, end):
         return Variable(identifier=identifier, standard_names=[name],
                         spatial=Spatial(bounding_boxes=[Claim(value=bounds, status=MetadataStatus.VALID)]),
-                        temporal=Temporal(extents=[Claim(value=[start, end], status=MetadataStatus.VALID)]))
+                        temporal=Temporal(extents=[Claim(value=[start + "T00:00:00Z", end + "T00:00:00Z"], status=MetadataStatus.VALID)]))
     data = Dataset(identifier="x", provider=Provider(identifier="p"),
         extensions={"variable_inventory_complete": True},
         variables=[variable("surface", [0, 0, 5, 5], "2020-01-01", "2020-12-31"),
@@ -356,5 +356,12 @@ def test_conflicting_coverage_claims_are_never_confirmed_or_excluded():
         spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 1, 1], status=MetadataStatus.VALID, conflict=True)]),
         temporal=Temporal(extents=[Claim(value=["2020-01-01", "2020-12-31"], status=MetadataStatus.VALID, conflict=True)]))
     assert evaluate(dataset, Query(bbox=(10, 10, 11, 11)))["match"] == "unknown"
+    assert evaluate(dataset, Query(temporal=("2020-03-01", "2020-03-02")))["match"] == "unknown"
+    assert evaluate(dataset, Query(temporal=("2025-03-01", "2025-03-02")))["match"] == "unknown"
+
+
+def test_source_timestamps_without_timezones_remain_unknown():
+    dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
+        temporal=Temporal(extents=[Claim(value=["2020-01-01T00:00:00", "2020-12-31T23:59:59"], status=MetadataStatus.VALID)]))
     assert evaluate(dataset, Query(temporal=("2020-03-01", "2020-03-02")))["match"] == "unknown"
     assert evaluate(dataset, Query(temporal=("2025-03-01", "2025-03-02")))["match"] == "unknown"

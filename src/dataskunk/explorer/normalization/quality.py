@@ -19,7 +19,7 @@ def reconcile(conflict, aliases):
     detail = conflict.get("details") or {}
     left, right = detail.get("original"), detail.get("candidate")
     if field in {"temporal_start", "temporal_end"}:
-        try: return {"status": "equivalent" if parse_time(left) == parse_time(right) else "conflict", "policy": "preserve both; do not select automatically"}
+        try: return {"status": "equivalent" if parse_time(left, allow_naive=False) == parse_time(right, allow_naive=False) else "conflict", "policy": "preserve both; do not select automatically"}
         except (ValueError, TypeError): return {"status": "unknown", "policy": "preserve both; manual review"}
     if field in {"variable_units", "vertical_units"} and isinstance(left, str) and isinstance(right, str):
         check = unit_equivalence(left, right)

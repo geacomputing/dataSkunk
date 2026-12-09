@@ -34,8 +34,10 @@ def spatial_box(bounds):
     return box(west, south, east, north) if west <= east else unary_union([box(west, south, 180, north), box(-180, south, east, north)])
 
 
-def parse_time(value):
+def parse_time(value, *, allow_naive=True):
     parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    if parsed.tzinfo is None and not allow_naive:
+        raise ValueError("Source timestamp has no timezone")
     return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed.astimezone(timezone.utc)
 
 
@@ -97,7 +99,7 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         comparisons = ["unknown"] if any((c.status.value in {"invalid", "unknown"} or c.conflict) and c.value is not None for c in temporal_claims) else []
         for start, end in intervals:
             try:
-                s, e = parse_time(start) if start else None, parse_time(end) if end else None
+                s, e = parse_time(start, allow_naive=False) if start else None, parse_time(end, allow_naive=False) if end else None
                 if s and e and s > e:
                     comparisons.append("unknown"); continue
                 if (s and s > qe) or (e and e < qs): comparisons.append("no")
@@ -141,7 +143,7 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
     if query.lifecycle:
         if query.lifecycle in {"retired", "not_retired"}:
             retirement = (dataset.extensions.get("provider_properties") or {}).get("admp_retired_date")
-            try: status = "retired" if retirement and parse_time(retirement) <= datetime.now(timezone.utc) else "not_retired" if retirement else "unknown"
+            try: status = "retired" if retirement and parse_time(retirement, allow_naive=False) <= datetime.now(timezone.utc) else "not_retired" if retirement else "unknown"
             except (TypeError, ValueError): status = "unknown"
         elif query.lifecycle in {"listed", "not_listed"}:
             status = dataset.catalogue_status.value
