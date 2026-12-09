@@ -7,7 +7,8 @@ from pathlib import Path
 from dataskunk.core.models.metadata import Axis, Claim, Dataset, MetadataStatus, Product, Provenance, Provider, Spatial, Temporal, Variable
 from dataskunk.explorer.enrichment.base import digest
 from dataskunk.explorer.normalization.classification import classify
-from dataskunk.explorer.normalization.science import resolution, unit_equivalence, vertical_kind
+from dataskunk.explorer.normalization.geography import derived_bbox_claims
+from dataskunk.explorer.normalization.science import axis_resolution, unit_equivalence, vertical_kind
 
 
 def status(value):
@@ -32,6 +33,9 @@ def normalize(entry, doc, sources):
         source = sources.get(candidate["source_endpoint"], {})
         checksum = None if candidate.get("source_checksum_unavailable") else source.get("sha256")
         claims.setdefault(candidate["field"], []).append(Claim(value=candidate["value"], status=status(candidate["validation_status"]), provenance=Provenance(source=candidate["source_endpoint"], path=candidate["extraction_method"], retrieved_at=candidate.get("retrieval_timestamp"), checksum=checksum, method=candidate["extraction_method"], origin=candidate["value_origin"], scope=candidate["scope"]), conflict=candidate["conflict"], validation_detail=candidate.get("validation_detail"), semantic_validation=candidate.get("cf_validation") or {}))
+    # Keep the source claim and its original validation; publish a separate
+    # derived envelope only when the longitude convention is unambiguous.
+    claims.setdefault("bounding_box", []).extend(derived_bbox_claims(claims.get("bounding_box", [])))
     props = doc.get("properties") or {}
     dimensions = props.get("cube:dimensions") or doc.get("cube:dimensions") or {}
     dimensions_path = "properties.cube:dimensions" if props.get("cube:dimensions") else "cube:dimensions"
@@ -44,7 +48,7 @@ def normalize(entry, doc, sources):
     vertical_axes = [a for a in axes.values() if a.axis == "z"]
     for axis in axes.values():
         if axis.axis == "z": axis.vertical_interpretation = vertical_kind(axis)
-        if axis.step is not None: axis.normalized_step = resolution(axis.step, axis.unit, axis_step=True)
+        if axis.step is not None: axis.normalized_step = axis_resolution(axis)
     variables = []
     cube = props.get("cube:variables") or doc.get("cube:variables") or {}
     cube_path = "properties.cube:variables" if props.get("cube:variables") else "cube:variables"

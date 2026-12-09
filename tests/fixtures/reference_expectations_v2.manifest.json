@@ -1,0 +1,24 @@
+{
+  "method": "source-only v1 oracle plus independently reviewed longitude and CRS-axis patterns",
+  "fixtures_sha256": "aab7ad87a5c51c8c1cc124c79f8432a2aca1bc6b2ee1b08e10ac841c693b4ee1",
+  "cf_subset_sha256": "408556bd19244e52cd23bcd262cf2858a1b7f81a4603e0f397a073982a60deca",
+  "oracle_sha256": "36d442445912bbde16173993c87c38e62a98151124b41f567cc6b5e1eaca1fb5",
+  "v1_oracle_sha256": "d02c4d42f9e1434a76797a987f212007adfbf41568a09f396341cfed48221768",
+  "cf_table_sha256": "d202558c2f2d0bf99e9fd4fbf8b8450902c56e09e7974b70b8726e740bbd51ba",
+  "queries_sha256": "8868a937afb7f5cc88041493ea278740208d913f9e7fbff626466c700625c538",
+  "expectations_sha256": "a87b4857fdb565c263d1a9a88035ecf22922f2f9f4db0f7b6d4318df9193812d",
+  "records": 3000,
+  "expectations": {
+    "unknown": 2747,
+    "incompatible": 103,
+    "supported_possible": 145,
+    "supported_confirmed": 5
+  },
+  "transitions": {
+    "unknown -> unknown": 2747,
+    "incompatible -> incompatible": 103,
+    "supported_possible -> supported_possible": 66,
+    "unknown -> supported_possible": 79,
+    "supported_confirmed -> supported_confirmed": 5
+  }
+}

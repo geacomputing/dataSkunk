@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,7 +12,7 @@ from shapely.geometry import box, shape
 from shapely.ops import unary_union
 
 from dataskunk.core.models.metadata import Dataset
-from dataskunk.explorer.normalization.science import convert_coordinate, resolution, vertical_kind
+from dataskunk.explorer.normalization.science import angular_linear_range, axis_resolution, convert_coordinate, resolution, vertical_kind
 
 
 @dataclass(frozen=True)
@@ -50,9 +51,9 @@ def _bbox_values(value):
     return value if isinstance(value, list) and len(value) == 4 else None
 
 
-def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | None = None) -> dict | None:
+def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | None = None, *, resolution_bbox=None) -> dict | None:
     """Return a result for matches or unknowns; None only for a proven non-match."""
-    reasons = {}; aliases = aliases or {}
+    reasons = {}; details = {}; aliases = aliases or {}
     if query.variable:
         wanted = aliases.get(query.variable, query.variable).casefold()
         names = {aliases.get(str(value), str(value)).casefold() for variable in dataset.variables for value in [variable.identifier, *_values(variable.standard_names)]}
@@ -120,15 +121,24 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         if low == 0 and normalized_range[0]["status"] == "normalized": normalized_range[0]["value"] = 0.0
         if any(v["status"] != "normalized" for v in normalized_range) or normalized_range[0]["unit"] != normalized_range[1]["unit"]: raise ValueError("Unsupported resolution unit")
         wanted_unit = normalized_range[0]["unit"]; lo, hi = [v["value"] for v in normalized_range]
-        vals = [resolution(v) for v in _values(claims)] + [resolution(a.step, a.unit, axis_step=True) for a in axes if a.step is not None]
+        vals = [resolution(v) for v in _values(claims)] + [axis_resolution(a) for a in axes if a.step is not None]
         comparable = [v["value"] for v in vals if v["status"] == "normalized" and v["unit"] == wanted_unit]
         incomplete = any((c.status.value in {"invalid", "unknown"} or c.conflict) and c.value is not None for c in claims) or any(v["status"] != "normalized" or v.get("unit") != wanted_unit for v in vals)
-        if comparable and not any(lo <= x <= hi for x in comparable) and not incomplete: return None
-        reasons[key] = "confirmed" if comparable and not incomplete and all(lo <= x <= hi for x in comparable) else "possible" if any(lo <= x <= hi for x in comparable) else "unknown"
+        approximate = []
+        if key == "spatial_resolution" and wanted_unit == "m":
+            bounds = resolution_bbox or next((_bbox_values(c.value) for c in dataset.spatial.bounding_boxes if c.status.value == "valid" and not c.conflict and _bbox_values(c.value)), None)
+            if bounds:
+                approximate = [r for axis in axes if (r := angular_linear_range(axis, bounds)) is not None]
+        if any(low_value <= hi and high_value >= lo for low_value, high_value in approximate):
+            reasons[key] = "possible"
+            continue
+        derived = any(v.get("unit_origin") == "derived" for v in vals)
+        if comparable and not any(lo <= x <= hi for x in comparable) and not incomplete and not derived: return None
+        reasons[key] = "confirmed" if comparable and not incomplete and not derived and all(lo <= x <= hi for x in comparable) else "possible" if any(lo <= x <= hi for x in comparable) else "unknown"
     if query.vertical:
         kind, low, high, unit = query.vertical
         if low > high: raise ValueError("Invalid vertical range")
-        matches = []; unknown = False
+        matches = []; unknown = False; intersections = []; nearest = []
         axes = dataset.vertical + [axis for var in dataset.variables for axis in var.vertical]
         for axis in axes:
             info = vertical_kind(axis)
@@ -136,13 +146,27 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
             coords = axis.values or axis.extent or []
             try:
                 vals = [convert_coordinate(v, axis.unit, unit) for v in coords if v is not None]
-                if vals: matches.append(min(vals) <= high and max(vals) >= low)
+                if any(not math.isfinite(value) for value in vals): unknown = True; continue
+                if vals:
+                    overlap = min(vals) <= high and max(vals) >= low
+                    matches.append(overlap)
+                    if overlap:
+                        exact = axis.values is not None and any(low <= value <= high for value in vals)
+                        intersections.append("sampled_level" if exact else "extent_overlap")
+                        if axis.values is not None and low == high:
+                            value = min(vals, key=lambda x: abs(x - low))
+                            nearest.append({"value": value, "unit": unit, "distance": abs(value - low), "provenance": axis.provenance.model_dump(mode="json")})
                 else: unknown = True
             except (ValueError, TypeError, RuntimeError): unknown = True
         if matches and not any(matches) and not unknown: return None
         reasons["vertical"] = "possible" if any(matches) else "unknown"
+        if intersections:
+            details["vertical"] = {"intersection": "sampled_level" if "sampled_level" in intersections else "extent_overlap",
+                                   "availability": "not verified", "interpolation": "not established"}
+            if nearest: details["vertical"]["nearest_published_levels"] = nearest
     if query.classification:
-        matches = [c for c in dataset.classifications if c.get("label") == query.classification]
+        classification = {"profile": "vertical_profile", "station": "fixed_station", "satellite": "satellite_observation", "in_situ": "in_situ_measurement", "model": "numerical_model"}.get(query.classification, query.classification)
+        matches = [c for c in dataset.classifications if c.get("label") == classification]
         reasons["classification"] = "confirmed" if any(c.get("certainty") == "confirmed" for c in matches) else "possible" if matches else "unknown"
     if query.lifecycle:
         if query.lifecycle in {"retired", "not_retired"}:
@@ -164,7 +188,9 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         for key in ("temporal", "spatial_resolution", "temporal_resolution"):
             if reasons.get(key) == "confirmed": reasons[key] = "possible"
     verdict = "unknown" if "unknown" in reasons.values() else "possible" if "possible" in reasons.values() else "confirmed"
-    return {"provider": dataset.provider.identifier, "dataset_id": dataset.identifier, "match": verdict, "criteria": reasons}
+    result = {"provider": dataset.provider.identifier, "dataset_id": dataset.identifier, "match": verdict, "criteria": reasons}
+    if details: result["details"] = details
+    return result
 
 
 def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = None) -> dict | None:
@@ -233,7 +259,7 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
             only = {name: None for name in fields}
             only.update({name: getattr(query, name) for name in names})
             only["variable"] = None
-            partial = _evaluate_dataset(data, replace(query, **only), aliases)
+            partial = _evaluate_dataset(data, replace(query, **only), aliases, resolution_bbox=query.bbox)
             dataset_criterion = label in {"classification", "lifecycle", "access_method"}
             if partial is None:
                 if scoped or (dataset_criterion and variable is not None):
@@ -246,6 +272,7 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
                     verdict = "possible"
                 reasons[label] = verdict
             evidence[label] = {"scope": "variable" if scoped else "dataset", "identifier": variable.identifier if scoped else dataset.identifier}
+            if partial and label in partial.get("details", {}): evidence[label].update(partial["details"][label])
             if scoped:
                 if label == "spatial":
                     evidence_items = variable.spatial.bounding_boxes + variable.spatial.geometries
@@ -287,6 +314,23 @@ def search(path: Path, query: Query, aliases: dict[str, str] | None = None) -> I
         for line in handle:
             result = evaluate(Dataset.model_validate_json(line), query, aliases)
             if result is not None: yield result
+
+
+def rank_candidate(result: dict) -> tuple:
+    """Explainable deterministic ordering; never alter match or criteria."""
+    criteria = result.get("criteria") or {}
+    evidence = result.get("evidence") or {}
+    variable = criteria.get("variable")
+    known = sum(value in {"confirmed", "possible"} for value in criteria.values())
+    confirmed = sum(value == "confirmed" for value in criteria.values())
+    provenance = sum(bool(item.get("provenance")) for item in evidence.values() if isinstance(item, dict))
+    return (0 if variable == "confirmed" else 1 if variable == "possible" else 2,
+            -known, -confirmed, -provenance, result.get("provider", ""), result.get("dataset_id", ""))
+
+
+def search_ranked(path: Path, query: Query, aliases: dict[str, str] | None = None) -> Iterator[dict]:
+    """Rank all returned candidates, including unresolved ones, without promotion."""
+    yield from sorted(search(path, query, aliases), key=rank_candidate)
 
 
 def search_projected(source: Path, projection: Path, query: Query, aliases: dict[str, str] | None = None) -> Iterator[dict]:

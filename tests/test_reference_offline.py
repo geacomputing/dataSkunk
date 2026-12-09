@@ -77,7 +77,13 @@ def test_manually_reviewed_provider_coverage_assertions():
         row = normalize_discovered(item["provider"], item["dataset_id"], item["source_url"], item["document"], inventory_path=Path("fixture"), inventory_hash="fixture", inventory_timestamp="2026-12-09T12:00:00Z")
         result = evaluate(Dataset.model_validate(row), Query(**assertion["query"]))
         assert result is not None
-        assert result["match"] == assertion["expected_metadata_match"]
+        normalized_global = {"cams-global-greenhouse-gas-forecasts", "cams-solar-radiation-timeseries", "reanalysis-era5-single-levels", "reanalysis-oras5"}
+        if assertion["dataset_id"] in normalized_global:
+            assert assertion["expected_metadata_match"] == "unknown"  # historic v1 expectation
+            assert assertion["published_bbox"] == [0.0, -89.0, 360.0, 89.0]
+            assert result["criteria"]["spatial"] == "possible" and result["match"] == "possible"
+        else:
+            assert result["match"] == assertion["expected_metadata_match"]
 
 
 def test_manually_reviewed_multidimensional_source_assertions():
@@ -106,7 +112,15 @@ def test_manually_reviewed_multidimensional_source_assertions():
         row = normalize_discovered(item["provider"], item["dataset_id"], item["source_url"], item["document"], inventory_path=Path("fixture"), inventory_hash="fixture", inventory_timestamp="2026-12-09T12:00:00Z")
         result = evaluate(Dataset.model_validate(row), Query(**assertion["query"]))
         assert result is not None
-        assert result["match"] == assertion["expected_metadata_match"], assertion["dataset_id"]
+        derived_axes = {("cmems_mod_glo_phy_anfc_0.083deg_P1D-m_202406", "siconc"), ("cmems_mod_med_phy-cur_anfc_4.2km-3D_PT1H-m_202611", "vo")}
+        if (assertion["dataset_id"], assertion["variable_id"]) in derived_axes and "spatial_resolution" in assertion["query"]:
+            assert assertion["expected_metadata_match"] == "unknown"  # historic v1 expectation
+            for name in ("latitude", "longitude"):
+                axis = props["cube:dimensions"][name]
+                assert axis["reference_system"] == 4326 and "unit" not in axis and 0 < axis["step"] < 0.1
+            assert result["criteria"]["spatial_resolution"] == "possible" and result["match"] == "possible"
+        else:
+            assert result["match"] == assertion["expected_metadata_match"], assertion["dataset_id"]
 
 
 def test_manually_reviewed_unknown_vertical_and_observation_cases():

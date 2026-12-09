@@ -14,7 +14,9 @@ def test_frozen_source_reference_matrix_is_offline_reproducible(tmp_path):
     assert first["totals"].get("confirmed_overstated", 0) == 0
     assert first["totals"].get("confirmed_unverified", 0) == 0
     assert first["totals"]["actual_confirmed"] == 5
-    assert first["totals"]["possible_unverified"] == 51
+    # The frozen v1 oracle intentionally remains unchanged: newly derived
+    # units/envelopes produce more possible results that v1 cannot verify.
+    assert first["totals"]["possible_unverified"] == 132
     assert first["totals"]["expected_unknown"] > 2500
     assert first["matrix_sha256"] == second["matrix_sha256"]
     assert first["inputs"] == second["inputs"]
@@ -29,6 +31,25 @@ def test_source_oracle_requires_explicit_vertical_and_feature_evidence():
     assert source_expectation(document, {"classification": "trajectory"}, cf)["expectation"] == "unknown"
     document["properties"]["cube:dimensions"]["z"].pop("standard_name")
     assert source_expectation(document, query, cf)["expectation"] == "unknown"
+
+
+def test_extended_reference_preserves_cohort_and_no_new_confirmations_or_exclusions(tmp_path):
+    old = run(tmp_path / "v1")
+    new = run(tmp_path / "v2", version=2)
+    manifest = json.loads(Path("tests/fixtures/reference_expectations_v2.manifest.json").read_text())
+    assert old["totals"]["cases"] == new["totals"]["cases"] == 3000
+    assert manifest["transitions"]["unknown -> supported_possible"] == 79
+    assert new["totals"].get("confirmed_unverified", 0) == 0
+    assert new["totals"].get("known_false_exclusion", 0) == 0
+    assert new["totals"].get("exclusion_unverified", 0) == 0
+    assert new["totals"]["actual_confirmed"] == 5
+
+
+def test_extended_oracle_does_not_ignore_a_conflicting_source_footprint():
+    from dataskunk.explorer.audit.reference_oracle_v2 import source_expectation as extended
+    doc = {'bbox': [0, -89, 360, 89], 'geometry': {'type': 'Polygon', 'coordinates': [[[0,0],[1,0],[1,1],[0,1],[0,0]]]}}
+    result = extended(doc, {'bbox': [20, 33, 25, 40]}, {'aliases': {}, 'valid_units': {}})
+    assert result['expectation'] == 'unknown'
 
 
 def test_source_oracle_does_not_contradict_reviewed_reference_cases():

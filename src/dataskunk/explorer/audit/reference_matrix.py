@@ -24,11 +24,17 @@ ORACLE = Path("src/dataskunk/explorer/audit/reference_oracle.py")
 def digest(value): return hashlib.sha256(value).hexdigest()
 
 
-def run(output: Path):
-    manifest = json.loads(MANIFEST.read_bytes())
+def run(output: Path, *, version=1):
+    if version not in {1, 2}: raise ValueError("Unsupported reference version")
+    expected_path = EXPECTATIONS if version == 1 else Path("tests/fixtures/reference_expectations_v2.jsonl")
+    manifest_path = MANIFEST if version == 1 else Path("tests/fixtures/reference_expectations_v2.manifest.json")
+    oracle_path = ORACLE if version == 1 else Path("src/dataskunk/explorer/audit/reference_oracle_v2.py")
+    manifest = json.loads(manifest_path.read_bytes())
     inputs = {"fixtures_sha256": digest(FIXTURE.read_bytes()), "cf_subset_sha256": digest(CF.read_bytes()),
-              "queries_sha256": digest(QUERIES.read_bytes()), "expectations_sha256": digest(EXPECTATIONS.read_bytes()),
-              "oracle_sha256": digest(ORACLE.read_bytes())}
+              "queries_sha256": digest(QUERIES.read_bytes()), "expectations_sha256": digest(expected_path.read_bytes()),
+              "oracle_sha256": digest(oracle_path.read_bytes())}
+    if version == 2:
+        inputs["v1_oracle_sha256"] = digest(ORACLE.read_bytes())
     if any(manifest.get(key) != value for key, value in inputs.items()):
         raise ValueError("Reference input checksum mismatch")
     cf = json.loads(CF.read_bytes())
@@ -45,7 +51,7 @@ def run(output: Path):
         models[key].catalogue_status = CatalogueStatus.UNKNOWN
         models[key].catalogue_status_evidence = []
     rows = []; totals = Counter(); by_provider = defaultdict(Counter); by_query = defaultdict(Counter)
-    for line in EXPECTATIONS.read_text(encoding="utf-8").splitlines():
+    for line in expected_path.read_text(encoding="utf-8").splitlines():
         expected = json.loads(line); key = (expected["provider"], expected["dataset_id"]); item = fixtures[key]
         if expected["source_sha256"] != item["source_sha256"] or expected["fixture_sha256"] != item["fixture_sha256"]:
             raise ValueError("Reference dataset checksum mismatch")
@@ -75,7 +81,7 @@ def run(output: Path):
         writer = csv.DictWriter(handle, fieldnames=list(rows[0])); writer.writeheader(); writer.writerows(rows)
     confirmed = totals["actual_confirmed"]
     lock = Path("config/locks/linux-64.explicit.txt")
-    summary = {"audit_version": "source-reference-1.0", "generated_at_utc": datetime.now(timezone.utc).isoformat(), "datasets": len(fixtures), "queries": len(queries),
+    summary = {"audit_version": f"source-reference-{version}.0", "generated_at_utc": datetime.now(timezone.utc).isoformat(), "datasets": len(fixtures), "queries": len(queries),
                "totals": dict(totals), "providers": {key: dict(value) for key, value in by_provider.items()},
                "queries_detail": {key: dict(value) for key, value in by_query.items()},
                "confirmed_precision_conservative": round(totals["confirmed_supported"] / confirmed, 4) if confirmed else None,
@@ -93,8 +99,9 @@ def run(output: Path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("reports/reference_validation"))
+    parser.add_argument("--version", type=int, choices=(1, 2), default=1)
     args = parser.parse_args()
-    summary = run(args.output)
+    summary = run(args.output, version=args.version)
     print(json.dumps({key: summary[key] for key in ("datasets", "queries", "totals", "confirmed_precision_conservative", "matrix_sha256")}, indent=2))
 
 
