@@ -21,6 +21,8 @@ HOSTS = {"cds": "cds.climate.copernicus.eu", "ads": "ads.atmosphere.copernicus.e
 def permitted_endpoint(provider, identifier, url):
     """Only a specific provider's catalogue document can be fetched."""
     try:
+        if not isinstance(identifier, str) or identifier in {".", ".."} or "/" in identifier or "\\" in identifier:
+            return False
         parts = urlsplit(url)
         if parts.scheme != "https" or parts.hostname != HOSTS[provider] or parts.username or parts.password or parts.query or parts.fragment or parts.port not in (None, 443):
             return False

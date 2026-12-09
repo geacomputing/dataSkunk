@@ -148,13 +148,19 @@ def test_ecmwf_adapter_isolates_sdk_output_and_meters_requests(tmp_path, monkeyp
         adapter.close()
 
 
-def test_marine_uses_official_credential_check_without_writing(monkeypatch):
+def test_marine_authentication_process_is_closed(monkeypatch):
+    from dataskunk.explorer.providers import cmems_api
     captured = {}
-    def login(**kwargs): captured.update(kwargs); return True
-    monkeypatch.setattr("dataskunk.explorer.providers.cmems_api.copernicusmarine.login", login)
-    adapter = MarineAdapter(Credentials(username="user", password="password"), RateLimiter(0))
+    class Worker:
+        def __init__(self, credentials, limiter):
+            captured["credentials"] = credentials
+        def connect(self): return "authenticated"
+        def close(self): captured["closed"] = True
+    monkeypatch.setattr(cmems_api, "MarineAuthProcess", Worker)
+    adapter = MarineAdapter(Credentials(username="synthetic-user", password="synthetic-password"), RateLimiter(0))
     assert adapter.connect() == "authenticated"
-    assert captured["check_credentials_valid"] is True
+    assert captured["closed"] is True
+    assert captured["credentials"].username == "synthetic-user"
 
 
 def test_missing_form_or_constraints_preserve_collection_metadata(monkeypatch):
@@ -245,3 +251,13 @@ def test_cached_marine_parser_does_not_change_process_logging(monkeypatch):
         return None
     monkeypatch.setattr(CopernicusMarinePart, "from_metadata_item", parse)
     assert cmems_api.parse_cached_item({"id": "synthetic"}, "https://example.test/metadata") == ([], "toolbox_no_active_services")
+
+
+def test_worker_modules_are_safe_to_import_into_host_process():
+    import importlib
+    import logging
+    import sys
+    before = (logging.root.manager.disable, sys.stdout, sys.stderr)
+    importlib.import_module("dataskunk.explorer.providers.isolated_ecmwf_worker")
+    importlib.import_module("dataskunk.explorer.providers.isolated_marine_worker")
+    assert (logging.root.manager.disable, sys.stdout, sys.stderr) == before

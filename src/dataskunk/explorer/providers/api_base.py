@@ -1,19 +1,15 @@
 """Shared controls for metadata-only authenticated provider operations."""
 from __future__ import annotations
 
-import contextlib
 import base64
 import hashlib
 import hmac
-import io
 import json
-import logging
 import os
 import re
 import tempfile
 import threading
 import time
-import warnings
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
 
@@ -31,19 +27,6 @@ class RateLimiter:
             if delay > 0: time.sleep(delay)
             self.next_request = time.monotonic() + self.interval
             self.requests += 1
-
-
-@contextlib.contextmanager
-def quiet_client():
-    """Client callbacks and exception text may contain secrets; discard them."""
-    previous = logging.root.manager.disable
-    logging.disable(logging.CRITICAL)
-    try:
-        with warnings.catch_warnings(), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            warnings.simplefilter("ignore")
-            yield
-    finally:
-        logging.disable(previous)
 
 
 def secret_variants(secrets):

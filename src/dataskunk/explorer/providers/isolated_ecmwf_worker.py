@@ -1,38 +1,15 @@
 """Private ECMWF metadata worker; communicate only over its inherited pipes."""
 from __future__ import annotations
 
-# Isolate third-party stdout/stderr before importing the provider SDK. The
-# protocol has a private duplicate of stdout; no global parent state changes.
-import os
-import sys
-
-_protocol = os.fdopen(os.dup(1), "w", encoding="utf-8", buffering=1)
-_null = open(os.devnull, "w", encoding="utf-8")
-os.dup2(_null.fileno(), 1)
-os.dup2(_null.fileno(), 2)
-sys.stdout = _null
-sys.stderr = _null
-
+# Redirect only this worker before importing a provider SDK.
 import json
-from dataskunk.explorer.providers.api_base import contains_redaction, scrub, secret_variants
-from dataskunk.explorer.providers.credentials import Credentials
-from dataskunk.explorer.providers.ecmwf_api import _LocalECMWFAdapter
-
-
-def send(message):
-    _protocol.write(json.dumps(message, ensure_ascii=False, separators=(",", ":")) + "\n")
-    _protocol.flush()
-
-
-class ParentLimiter:
-    def wait(self):
-        send({"event": "rate"})
-        answer = sys.stdin.readline()
-        if not answer or json.loads(answer) != {"grant": True}:
-            raise RuntimeError("Rate coordinator unavailable")
-
-
+import sys
 def main():
+    from dataskunk.explorer.providers.isolated_protocol import WorkerProtocol
+    protocol = WorkerProtocol()
+    from dataskunk.explorer.providers.api_base import contains_redaction, scrub, secret_variants
+    from dataskunk.explorer.providers.credentials import Credentials
+    from dataskunk.explorer.providers.ecmwf_api import _LocalECMWFAdapter
     adapter = None
     secrets = ()
     for line in sys.stdin:
@@ -42,7 +19,7 @@ def main():
             if operation == "connect":
                 key = command.get("key")
                 secrets = secret_variants((key,))
-                adapter = _LocalECMWFAdapter(command["provider"], Credentials(key=key), ParentLimiter(), command["client_kind"])
+                adapter = _LocalECMWFAdapter(command["provider"], Credentials(key=key), protocol, command["client_kind"])
                 result = adapter.connect()
             elif operation == "harvest" and adapter:
                 result = list(adapter.harvest(command["dataset"]))
@@ -57,10 +34,10 @@ def main():
                 for claim in result[0]:
                     if isinstance(claim, dict) and contains_redaction(claim.get("value")):
                         claim["validation_status"] = "undetermined"
-            send({"event": "result", "value": result})
+            protocol.send({"event": "result", "value": result})
         except BaseException:
             # Never propagate third-party exception contents to the parent.
-            send({"event": "error"})
+            protocol.send({"event": "error"})
 
 
 if __name__ == "__main__":

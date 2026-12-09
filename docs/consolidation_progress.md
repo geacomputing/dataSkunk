@@ -11,14 +11,14 @@ Scientific data downloads, PostgreSQL, NCAR, downloader and web work are out of 
 - Existing reports and metadata caches are ignored by Git; do not assume they are portable.
 - Previously exposed Marine credential must be rotated if this has not already happened; never inspect or print credentials.
 
-## Phases
+## Phases (current status)
 
-1. Architecture/security: diagnosed; **open**. Marine Toolbox has no public per-request session injection hook; removing its global interceptor without a replacement would drop request-level pacing. Process-wide output/logging controls also need isolated-client redesign. Do not mark complete.
-2. Query correctness: in progress. Variable-bound candidate evaluation and scoped evidence added; synthetic regression suite passes. Independent reference evidence, conflict/partial-list semantics and performance remain open. See `docs/query_semantics.md`.
-3. Independent reference benchmark: 60 portable unreviewed candidates selected (all 16 ADS); scientific review and at least 20 independent gold queries remain open.
-4. Targeted enrichment: explicit Celsius spellings repaired and full offline scientific audit rerun; provider extraction and regeneration of normalized claims remain open.
-5. Incremental synchronization: transactional durable queue, leases, stale-worker protection and per-source checksum detection implemented and tested; automatic ingestion and harvester queue integration remain open.
-6. Reproducibility/performance: portable candidate manifest, comparable cohort metrics and compact query projection implemented; projection 0.92–1.20 s across seven samples with matching results. A platform-specific SHA-256 Conda lock was captured; an offline dry-run succeeded against the local package cache. Cross-platform locks, clean-environment installation, robust p95 and snapshot storage improvements remain open.
+1. Architecture/security: provider clients are isolated or use explicit rate-limited metadata transports; no production global Requests monkeypatching or logging suppression remains. POSIX portability, independent security review and pinned private Marine parser compatibility remain open.
+2. Query correctness: variable-bound evaluation, conflict handling and timezone uncertainty are implemented; independent coverage is partial and non-Gregorian calendars remain open.
+3. Independent reference benchmark: 60 portable datasets including all ADS; source assertions cover 39 datasets, with 20 Marine multidimensional cases and two CF aliases. The full cross-provider ground-truth matrix remains open.
+4. Targeted enrichment: Celsius and variable provenance corrections were applied, all 2,024 records were re-normalized and scientific audits rerun; remaining provider-specific gaps need targeted investigation.
+5. Incremental synchronization: durable leased queue, new STAC ingestion and lifecycle transitions work; queue integration with provider enrichment and full normalization remains open.
+6. Reproducibility/performance: sanitized source fixtures, Linux SHA-256 lock and checksum-verified projection exist; the 21-sample local warm p95 is 1.601 s. Cross-platform locks, a clean installation, broader benchmarks and snapshot storage improvements remain open.
 
 ## Resume procedure
 
@@ -99,3 +99,10 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - Added 20 manually specified variable-bound spatial, temporal, resolution and vertical assertions from ten Marine source records; all matched expected possible/unknown results. Nine further source assertions cover missing pressure, altitude, model-level and observation-feature evidence without relying on titles.
 - Added two independently extracted CF v95 aliases, linked to the official table checksum, and verified them against a published Marine variable. Across these and earlier assertions, 39 of the 60 candidates have at least one source-reviewed check (16 ADS, 9 CDS, 14 CMEMS). This is not a full 60-by-20 ground-truth matrix; no global precision claim is made.
 - Current warm benchmark after timezone handling: 21 checked queries, nearest-rank p95 1.601 s (range 1.338–1.638 s); a quality report ran concurrently near the start. Full offline suite: 74 passed. Marine live process isolation and durable queue worker integration remain open.
+
+## Marine client isolation and refreshed provider pilot
+
+- Eliminated production Requests monkeypatching and process-wide logging suppression. Marine authentication runs in a private process using the official token/userinfo endpoints with parent-coordinated per-request pacing. Because Toolbox login has no session hook, this follows its pinned authentication flow rather than calling the high-level login method.
+- Public Marine metadata now uses a JSON-only allowlisted connection and pinned Toolbox parser functions, with bounded retries, no redirects and no global state changes. The non-public parser dependency is version-sensitive. A live Mediterranean record matched all eight previously cached variable/service tuples; authentication and metadata retrieval succeeded (66 claims, seven metered requests).
+- Refreshed 30-record pilot: CDS 10/10, ADS 10/10 and Marine 10/10; 52, 52 and 44 requests respectively. A real-credential variant scan of 34 pilot report/cache files found zero hits. One-product live verification used 57 requests; cached replay used zero. No scientific data was requested.
+- Full offline suite: 81 passed. Independent reference assertions remain sparse (39 of 60 datasets); the provider enrichment queue is still not wired end to end. POSIX process pipes and pinned non-public Marine Toolbox APIs remain portability/maintenance limitations.

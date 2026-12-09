@@ -111,6 +111,8 @@ class _LocalECMWFAdapter:
 class ECMWFAdapter:
     """Run the official client in a dedicated process with metered requests."""
 
+    _worker_module = "dataskunk.explorer.providers.isolated_ecmwf_worker"
+
     def __init__(self, provider, credentials, limiter, client_kind="datastores"):
         if provider not in URLS or client_kind not in {"datastores", "cdsapi"}:
             raise ValueError("Unsupported provider client")
@@ -133,7 +135,7 @@ class ECMWFAdapter:
                 env.pop(name, None)
         root = str(Path(__file__).resolve().parents[3])
         env["PYTHONPATH"] = root + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
-        self._process = subprocess.Popen([sys.executable, "-m", "dataskunk.explorer.providers.isolated_ecmwf_worker"],
+        self._process = subprocess.Popen([sys.executable, "-m", self._worker_module],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, bufsize=0)
         os.set_blocking(self._process.stdin.fileno(), False)
         self._buffer = b""
@@ -184,7 +186,7 @@ class ECMWFAdapter:
                         self.limiter.wait()
                         self._write({"grant": True}, deadline)
                     elif response.get("event") == "result":
-                        return scrub(response.get("value"), secret_variants((self.credentials.key,)))
+                        return scrub(response.get("value"), secret_variants((self.credentials.key, self.credentials.username, self.credentials.password)))
                     else:
                         break
             except (OSError, ValueError, TypeError, KeyError, AttributeError, TimeoutError, RuntimeError):

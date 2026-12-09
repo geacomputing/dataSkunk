@@ -13,7 +13,8 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from dataskunk.explorer.enrichment.base import digest
-from dataskunk.explorer.providers.api_base import quiet_client, scrub
+from dataskunk.explorer.providers.api_base import scrub
+from dataskunk.explorer.providers.marine_catalogue import MarineMetadataConnection, describe_metadata
 
 _LOCK = _NEXT = _COUNT = None
 _INTERVAL = 0.2
@@ -33,36 +34,25 @@ def query_product(args):
             age = time.time() - target.stat().st_mtime
             if record.get("product_id") == product and record.get("status") in {"ok", "not_in_toolbox"} and 0 <= age < 86400: return product, "cached"
         except (ValueError, OSError): pass
-    import requests
-    from urllib3.util.retry import Retry
-    import copernicusmarine
-    from unittest.mock import patch
-    original = requests.Session.send
-    def send(session, request, **kwargs):
-        with _LOCK:
-            delay = _NEXT.value - time.monotonic()
-            if delay > 0: time.sleep(delay)
-            _NEXT.value = time.monotonic() + _INTERVAL
-            _COUNT.value += 1
-        if kwargs.get("verify") is False: raise ValueError("TLS verification is required")
-        session.get_adapter(request.url).max_retries = Retry(total=0)
-        return original(session, request, **kwargs)
+    class SharedLimiter:
+        def wait(self):
+            with _LOCK:
+                delay = _NEXT.value - time.monotonic()
+                if delay > 0: time.sleep(delay)
+                _NEXT.value = time.monotonic() + _INTERVAL
+                _COUNT.value += 1
     status, payload, failure_kind = "error", None, None
-    for attempt in range(3):
-        try:
-            with quiet_client(), patch.object(requests.Session, "send", send):
-                result = copernicusmarine.describe(product_id=product, show_all_versions=True, max_concurrent_requests=1, disable_progress_bar=True, raise_on_error=True)
-                payload = scrub(result.model_dump(mode="json"), ())
-            status = "ok"
-            break
-        except (Exception, SystemExit) as error:
-            failure_kind = type(error).__name__
-            if failure_kind in {"ProductNotFound", "DatasetNotFound"}:
-                status = "not_in_toolbox"
-                break
-            code = getattr(getattr(error, "response", None), "status_code", None)
-            if code is not None and code not in {408, 429, 500, 502, 503, 504}: break
-            if attempt < 2: time.sleep(0.5 * (2 ** attempt))
+    connection = MarineMetadataConnection(SharedLimiter())
+    try:
+        result = describe_metadata(connection, product_id=product)
+        payload = scrub(result.model_dump(mode="json"), ())
+        status = "ok" if result.products else "not_in_toolbox"
+        if status == "not_in_toolbox": failure_kind = "ProductNotFound"
+    except (Exception, SystemExit) as error:
+        failure_kind = type(error).__name__
+        if failure_kind in {"ProductNotFound", "DatasetNotFound"}: status = "not_in_toolbox"
+    finally:
+        connection.close()
     record = {"product_id": product, "status": status, "failure_kind": failure_kind, "retrieved_at": datetime.now(timezone.utc).isoformat(), "payload": payload}
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=".marine-", dir=target.parent)
