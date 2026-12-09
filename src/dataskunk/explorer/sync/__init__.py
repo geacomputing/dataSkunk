@@ -1,1 +1,0 @@
-"""Local, transactional catalogue snapshots."""

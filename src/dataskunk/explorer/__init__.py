@@ -1,1 +1,0 @@
-"""Metadata discovery and assessment."""

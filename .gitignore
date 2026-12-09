@@ -1,54 +1,12 @@
-# Credentials and secrets
 .env
 .env.*
 !.env.example
-.cdsapirc
-.pgpass
-/credentials/
-secrets/
-
-# Python
+credentials/
 __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
+.venv/
 build/
 dist/
-
-# Virtual environments
-.venv/
-venv/
-.conda/
-
-# Docker and PostgreSQL
-postgres_data/
-pgdata/
-backups/
 *.dump
-
-# Generated data and reports
-data/
-cache/
-reports/
-tmp/
-logs/
-*.log
-*.nc
-*.grib
-*.grib2
-*.zarr/
-*.parquet
-
-# IDE and notebooks
-.vscode/
-.idea/
-.ipynb_checkpoints/
-
-# Operating system
-.DS_Store
-Thumbs.db
-
-/.cache/
-/experiments/*

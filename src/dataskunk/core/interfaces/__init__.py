@@ -1,1 +1,0 @@
-"""Shared component protocols."""

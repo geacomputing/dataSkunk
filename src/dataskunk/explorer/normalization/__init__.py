@@ -1,1 +1,0 @@
-"""Future metadata normalization boundary."""

@@ -1,103 +1,60 @@
-# Data Skunk
-<p align="center">
-  <img src="icon/skunk.png" alt="Data Skunk Logo" width="250">
-</p>
+# DataSkunk
 
-**Right data, right place, right time. Data discovery stinks. Skunk does it for you.**
+![Animated DataSkunk mascot](icon/skunk.png)
 
-Data Skunk is an open-source, metadata-first framework designed to simplify environmental and climate-data discovery, exploration, and acquisition.
+A metadata-only catalogue for CDS, ADS and Copernicus Marine, backed by PostgreSQL/PostGIS. It never follows scientific data assets. Provider STAC JSON is stored in PostgreSQL; search does not contact providers or return raw documents.
 
-It aims to unify heterogeneous data catalogues, identify spatial, temporal, and vertical data availability, and streamline data retrieval through a modular, extensible, and reproducible architecture.
+## Setup
 
-Less time searching for data. More time doing science.
+Install Docker Compose and Python 3.12+, then:
 
-
-
-## Environment
-
-```bash
-conda env create -f environment.yml
-conda run -n dataskunk python requirements-import-check.py
+```sh
+cp .env.example .env  # set a strong POSTGRES_PASSWORD
+chmod 600 .env
+python -m pip install -e '.[test]'
+docker compose up -d operational-database
 ```
 
-The Conda environment intentionally contains no Deck.gl or MapLibre packages; those future frontend dependencies will be managed with JavaScript tooling.
+Set `DATABASE_URL` to `postgresql+psycopg://dataskunk:PASSWORD@127.0.0.1:5434/dataskunk` and run `alembic upgrade head`. Set `PG_DSN` to a psycopg connection string, for example `host=127.0.0.1 port=5434 dbname=dataskunk user=dataskunk password=PASSWORD`. Avoid putting credentials in shell history or version control.
 
-## Catalogue assessment
+Run `dataskunk-sync` for all providers or `dataskunk-sync --provider cmems`. Each complete provider crawl is committed atomically, guarded by a provider advisory lock. Incomplete crawls leave existing records intact. Metadata hashes identify changes and previous distinct documents are retained as revisions. Missing records are marked inactive only after a successful complete crawl. Each run fetches the complete provider catalogue: the providers' incremental change feeds are not implemented. A failed run can be retried, but fetch progress is not checkpointed.
 
-```bash
-conda run -n dataskunk python stac_explorer.py --max-datasets 10 --refresh
+## Query
+
+```python
+import os
+from dataskunk.catalogue.query import search, lookup
+
+result = search(os.environ['PG_DSN'], bbox=[20, 30, 37, 37], provider='cmems',
+                temporal_resolution='daily', variable='thetao', limit=50)
+record = lookup(os.environ['PG_DSN'], 'cmems', 'dataset-id')
 ```
 
-This uses the official CDS and ADS STAC API `/collections` endpoints and CMEMS's static STAC root. It follows only catalogue JSON, collection forms, and CMEMS dataset metadata documents—never asset, subset, or download links. Results are schema-validated JSON in `reports/stac_metadata_assessment.json`; responses are cached under `.cache/stac` for 24 hours.
+`search` combines optional `bbox`, `provider`, `start`, `end`, `temporal_resolution`, `spatial_resolution`, `variable`, `data_type`, `product_type` and `vertical_dimension`. Spatial resolution is a maximum step in degrees, only when declared in a WGS84 spatial dimension. Variable and vertical dimension names match exactly; classification and time-resolution values are lowercase. `data_type` filters the evidence-backed `satellite`, `model` or `in_situ` source labels. `contains=True` requests containment instead of intersection. `include_unknown=True` includes missing values for each supplied filter; the default excludes them. Pagination uses `limit` (1–500) and `offset`; `geojson=True` returns a FeatureCollection. The result count and page are read from one database snapshot. `lookup` explicitly returns raw metadata.
 
-Run all catalogues without a sample limit once the initial review is ready:
+Source labels use narrow deterministic rules over declared metadata; `discovery.source_evidence` records the source field, text and whether the label was declared or derived. A dataset can have multiple source labels; missing direct evidence remains unknown. Evidence from a linked parent product is separately stored as `source_candidates`, not counted as a confirmed item classification. Other fields and a few deterministic time-step aliases are indexed. Unknown fields stay unknown; CDS and ADS STAC listings currently expose few of the requested discovery fields. Coverage geometries are derived from published bounding boxes, not precise footprints. Multiple disjoint temporal intervals are not indexed. Classification is not inferred from titles or descriptions. Source JSON and units remain available in `lookup`.
 
-```bash
-conda run -n dataskunk python stac_explorer.py --refresh
+See [experiments/](experiments/) for a configurable standalone catalogue search.
+
+## Backup and restore
+
+Run `scripts/backup.sh /secure/path/catalogue.dump` to create a private PostgreSQL custom-format dump. Store a copy outside the host and test restoration regularly. To restore **into a new empty database**:
+
+```sh
+docker compose exec -T operational-database createdb -U dataskunk dataskunk_restore
+docker compose exec -T operational-database pg_restore -U dataskunk -d dataskunk_restore < /secure/path/catalogue.dump
 ```
 
-Useful controls: `--concurrency 8`, `--timeout-seconds 30`, `--retries 3`, `--cache-ttl-hours 24`, and `--skip-forms`.
+A dump and restore were tested on 9 December 2026; provider counts and the aggregate of metadata hashes matched. The backup retained on this machine is `/home/user/Documents/Gea/dataskunk-archive/catalogue-full-2026-12-09.dump`; it is not an off-host backup. PostgreSQL's Docker volume is the operational catalogue; the backup is not a second live catalogue.
 
-## Offline metadata audit
+## Tests and measurements
 
-```bash
-conda run -n dataskunk python metadata_audit.py
-```
+Run `pytest -q`. Database integration tests run when `TEST_DATABASE_DSN` points to a separate migrated test database; never point it at production. Run `python scripts/benchmark_operational_catalogue.py` with `PG_DSN` set for timing and `EXPLAIN ANALYZE`.
 
-The audit reads the existing assessment inventory and URL-hashed JSON cache only. It writes field-level provenance to `reports/audit/dataset_audit.parquet`, completeness and validity summaries, gap details, and JSON and Markdown reports. Missing cache documents are undetermined, not missing metadata. Percentages, validation limitations, input SHA-256 checksums, and consistency checks are documented in the outputs. Results describe the cached inventory, not necessarily every dataset currently published by the providers. PyArrow is required to write Parquet.
+On 9 December 2026, 2,388 live records were indexed (146 CDS, 16 ADS, 2,226 CMEMS collections and items). With a warm database, bbox and combined-filter p95 were 23.45 and 24.35 ms; lookup p95 was 9.35 ms; an eight-worker bbox run was 39.84 ms p95. The bbox plan used the GiST index and executed in 2.56 ms; a 50-record response was 26,103 bytes and serialized in 0.38 ms p95. The first connection was 24.53 ms, but this was not a controlled cold-cache test. Update-under-load and true cold-cache benchmarks remain outstanding; results are not directly comparable to the old experimental query.
 
-## Metadata enrichment pilot
+The legacy implementation is recoverable from Git tag `baseline-pre-catalogue-simplification`. Before cleanup, ignored caches, reports and experiments were archived and verified at `/home/user/Documents/Gea/dataskunk-archive/artifacts-2026-12-09.tar`. Repository disk use fell from approximately 18 GB to 26 MB; the external archive occupies approximately 18 GB on the same filesystem. Historical scientific workflows and old tests were removed from the active tree.
 
-```bash
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.enrichment.pilot
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.enrichment.pilot --offline
-```
+## Branding
 
-The first command reads the existing audit and STAC cache and retrieves missing complementary metadata into `.cache/enrichment/`; the second uses cached responses only. It retrieves request forms and constraints, product metadata, CF names and consolidated Zarr metadata, never scientific data or Zarr chunks. Reports in `reports/enrichment/` preserve scoped claims, conflicts, checksums and retrieval times; legacy cache entries have unknown retrieval times.
-
-## Extended pilot and common model
-
-The fixed 30-dataset selection is in `config/pilot30.json`; requirements are in `docs/metadata_specification.md`, and architecture decisions are in `docs/architecture.md`. Enrich the manifest, then generate the reports, offline replay, normalized records and JSON Schema with:
-
-```bash
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.enrichment.pilot --manifest config/pilot30.json --output reports/extended_pilot
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.normalization.extended
-```
-
-Outputs are in `reports/extended_pilot/`. They assess metadata presence separately from validity and do not claim independent data availability. For local manual claims, pass `--registry` to the pilot; entries are JSON objects with `provider`, `dataset_id`, `field`, `value`, and `source` plus optional `method`, `origin`, and `scope`.
-
-## Provider API metadata
-
-Place private JSON files at `credentials/cds/config.json`, `credentials/ads/config.json`, and `credentials/cmems/config.json`, using the corresponding examples under `config/credentials/`. Set each file to mode `600` and directories to mode `700`. Never put credentials in the examples or send them in chat. The root credentials directory is Git-ignored. Alternatively set `DATA_SKUNK_CDS_KEY`, `DATA_SKUNK_ADS_KEY`, `DATA_SKUNK_CMEMS_USERNAME` and `DATA_SKUNK_CMEMS_PASSWORD`; `CDSAPI_KEY` is accepted for CDS and standard `COPERNICUSMARINE_SERVICE_USERNAME`/`COPERNICUSMARINE_SERVICE_PASSWORD` for Marine. Paths can be changed with `DATA_SKUNK_CDS_CREDENTIALS`, `DATA_SKUNK_ADS_CREDENTIALS`, `DATA_SKUNK_CMEMS_CREDENTIALS`, or the corresponding `--cds-credentials`, `--ads-credentials`, `--cmems-credentials` flags. Environment credentials take precedence. Keys are never included in diagnostic messages.
-
-```bash
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.providers.api_pilot --check-only
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.providers.api_pilot
-```
-
-The first command checks connections; the second processes the fixed STAC-discovered 30-dataset inventory. The ECMWF datastore client is the default; `--client cdsapi` selects its modern `cdsapi` wrapper. `--offline` replays cached metadata for the same credentials, without validating them online; `--cache-ttl-hours 0` refreshes successful results. Metadata cache files are private, account-separated, and sanitized; the cache contains no credentials. See `reports/provider_api/provider_api_report.md` for the three-stage comparison and known API limitations. Missing credentials leave the authenticated stage unassessed. Marine's `describe` catalogue is public; credential checking is a separate operation. Neither operation downloads scientific data.
-
-Native credential files are also supported at `credentials/cds/.cdsapirc`, `credentials/ads/.cdsapirc`, and `credentials/cmems/.copernicusmarine-credentials`; the Marine file uses the official Toolbox format. Keep each file at mode `600`.
-
-To compare the original inventory with live STAC listing, resume the metadata-only full harvest, normalize it, and produce the technical report:
-
-```bash
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.harvesting.catalogue_inventory
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.harvesting.catalogue_harvest
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.normalization.catalogue
-PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.harvesting.technical_report
-```
-
-The full harvest uses separate provider workers and resumable, checksummed checkpoints. Marine's catalogue-wide results use the official Toolbox parser on cached STAC documents; this is not a live authenticated dataset query. See `reports/catalogue_harvest/technical_report.md` for the exact coverage and limitations.
-
-Explorer Core query, scientific validation and synchronization documentation is in `docs/explorer_core.md`. The local snapshot store and generated reports are intentionally Git-ignored.
-
-## Architecture
-
-`src/dataskunk/core` is reserved for shared foundations. `src/dataskunk/explorer` contains independent provider extraction, harvesting, audit and normalization boundaries. Downloader and Web are future independent branches that will depend on core; they are not implemented yet. Root scripts are compatibility entry points. Configuration belongs in `config/`, documentation in `docs/`, local cached metadata in `.cache/`, and generated results in `reports/`. The frontend's JavaScript dependencies will be managed separately.
-
-## Tests
-
-```bash
-conda run -n dataskunk python -m pytest -q
-```
+The original skunk artwork and animated fart effect are preserved in `icon/`. To regenerate the PNG, animated GIF and favicon, install `pip install -e '.[branding]'` and run `MPLBACKEND=Agg python icon/skunk_complete.py`.

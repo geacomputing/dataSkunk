@@ -1,20 +1,15 @@
 services:
-  database:
+  operational-database:
     image: postgis/postgis:17-3.5
-    container_name: dataskunk-db
     restart: unless-stopped
-
     environment:
       POSTGRES_DB: dataskunk
       POSTGRES_USER: dataskunk
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "127.0.0.1:5433:5432"
-
+      - "127.0.0.1:5434:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-
+      - operational_data:/var/lib/postgresql/data
 volumes:
-  postgres_data:
-
+  operational_data:
+    name: dataskunk_operational_data

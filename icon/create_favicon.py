@@ -60,6 +60,4 @@ if __name__ == '__main__':
     buf.seek(0)
     im = Image.open(buf).convert('RGBA')
     im.save(out / 'favicon.ico', sizes=[(16,16),(32,32),(48,48),(64,64)])
-    im.resize((64,64), Image.Resampling.LANCZOS).save(out / 'favicon.png')
-    fig.savefig(out / 'favicon.svg', transparent=True)
     plt.close(fig)

@@ -1,1 +1,0 @@
-"""Provenance-preserving metadata enrichment."""
