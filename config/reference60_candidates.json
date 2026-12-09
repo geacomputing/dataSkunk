@@ -1,0 +1,2203 @@
+{
+  "status": "unreviewed_candidates",
+  "warning": "Selection and source excerpts are not independent reference answers; scientific review and ground truth are required.",
+  "inventory_sha256": "24598f6c2e522d43ebb4948539f968bbe797bcec9dc05a13dba0fd351ee04473",
+  "selection": "All ADS, 10 pilot CDS/CMEMS plus sorted distinct-product additions, then sorted cached IDs to 22 each.",
+  "providers": {
+    "ads": [
+      {
+        "dataset_id": "cams-europe-air-quality-forecasts",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-europe-air-quality-forecasts",
+        "source_sha256": "28779a9539cd613dab1763ac50b6887abcfb6b4c1a1aa9a18225ba28cc28baaf",
+        "source_excerpt": {
+          "title": "CAMS European air quality forecasts",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -25.0,
+                  30.0,
+                  45.0,
+                  72.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2023-12-04T00:00:00+00:00",
+                  "2026-12-09T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-europe-air-quality-forecasts-optimised-at-observation-sites",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-europe-air-quality-forecasts-optimised-at-observation-sites",
+        "source_sha256": "c55bf0a2fdeebc920e38f8fbb401b8dc085bd080c9163c70e3074dafbb5b9cb7",
+        "source_excerpt": {
+          "title": "CAMS European air quality forecasts optimised at observation sites",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -25.0,
+                  30.0,
+                  45.0,
+                  72.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2024-01-17T00:00:00+00:00",
+                  "2026-12-09T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-europe-air-quality-reanalyses",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-europe-air-quality-reanalyses",
+        "source_sha256": "7a511ff0bf3e8c710e464872185a9c4ab8b385e82fc0116cd30f7ba860392a44",
+        "source_excerpt": {
+          "title": "CAMS European air quality reanalyses",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -25.0,
+                  30.0,
+                  45.0,
+                  72.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2013-01-01T00:00:00+00:00",
+                  "2024-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-atmospheric-composition-forecasts",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-atmospheric-composition-forecasts",
+        "source_sha256": "8977220006a34bbdf0d64086f510ac66939507687cbf2d30f8b95e031ae2db14",
+        "source_excerpt": {
+          "title": "CAMS global atmospheric composition forecasts",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2015-01-01T00:00:00+00:00",
+                  "2026-12-08T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-emission-inventories",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-emission-inventories",
+        "source_sha256": "e2dd7ede07357c837e078324b6f8c69c517f7f7cd6b80a0c9c70c319f9b5fbf1",
+        "source_excerpt": {
+          "title": "CAMS global emission inventories",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2000-01-01T00:00:00+00:00",
+                  "2020-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-fire-emissions-gfas",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-fire-emissions-gfas",
+        "source_sha256": "d2f512a3e71308bde63ef7b7ed7803ee1bba85334eacce867f99ba057ae2473f",
+        "source_excerpt": {
+          "title": "CAMS global biomass burning emissions based on fire radiative power (GFAS)",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2003-01-01T00:00:00+00:00",
+                  "2026-12-09T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-ghg-reanalysis-egg4",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-ghg-reanalysis-egg4",
+        "source_sha256": "b852647b759016e1779472be23be0cb21092c4ca9b1c1a83003a41845572dd6d",
+        "source_excerpt": {
+          "title": "CAMS global greenhouse gas reanalysis (EGG4)",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2003-01-01T00:00:00+00:00",
+                  "2020-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-ghg-reanalysis-egg4-monthly",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-ghg-reanalysis-egg4-monthly",
+        "source_sha256": "5d88644ec973c47e52139d4645fe4e96cbc1948fff97719a4e4746f4157b445b",
+        "source_excerpt": {
+          "title": "CAMS global greenhouse gas reanalysis (EGG4) monthly averaged fields",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2003-01-01T00:00:00+00:00",
+                  "2020-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-greenhouse-gas-forecasts",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-greenhouse-gas-forecasts",
+        "source_sha256": "0214f1a2bc379b0f7a183539c8e6934da5b603887618f2f81c2c25a31713fc47",
+        "source_excerpt": {
+          "title": "CAMS global greenhouse gas forecasts",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2024-03-01T00:00:00+00:00",
+                  "2026-12-08T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-greenhouse-gas-inversion",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-greenhouse-gas-inversion",
+        "source_sha256": "c70f92bd5c1be05c1d782db0e3d457be55b4c824b82f8fa32540de759f37f933",
+        "source_excerpt": {
+          "title": "CAMS global inversion-optimised greenhouse gas fluxes and concentrations",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1979-01-01T00:00:00+00:00",
+                  "2025-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-radiative-forcing-auxilliary-variables",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-radiative-forcing-auxilliary-variables",
+        "source_sha256": "bead80c9071894673f356aed78a99eebc6848be0b5749a4906fec979b0389b3e",
+        "source_excerpt": {
+          "title": "CAMS global radiative forcing - auxilliary variables",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2003-01-01T00:00:00+00:00",
+                  "2017-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-radiative-forcings",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-radiative-forcings",
+        "source_sha256": "01af4a1cce9a29471eba5c33d7a241505fbc74286487a615387e3c04309b9a40",
+        "source_excerpt": {
+          "title": "CAMS global radiative forcings",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2003-01-01T00:00:00+00:00",
+                  "2017-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-reanalysis-eac4",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-reanalysis-eac4",
+        "source_sha256": "6075441c8bc71a3e0503c00623a82c53614840a71cc58604235d2ada07d5bd66",
+        "source_excerpt": {
+          "title": "CAMS global reanalysis (EAC4)",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2003-01-01T00:00:00+00:00",
+                  "2025-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-global-reanalysis-eac4-monthly",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-global-reanalysis-eac4-monthly",
+        "source_sha256": "4ae36cf98ed2d4608c4242374c43d20d881cf4e8a36d3ce0647e0e243a6da2db",
+        "source_excerpt": {
+          "title": "CAMS global reanalysis (EAC4) monthly averaged fields",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2003-01-01T00:00:00+00:00",
+                  "2025-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-gridded-solar-radiation",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-gridded-solar-radiation",
+        "source_sha256": "90dc90b5705504a74b13566a5883c2cdcb646e2a59cf21fad663f5449897bb42",
+        "source_excerpt": {
+          "title": "CAMS gridded solar radiation",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -65.95,
+                  -40.55,
+                  65.05,
+                  60.05
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2005-01-01T00:00:00+00:00",
+                  "2023-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cams-solar-radiation-timeseries",
+        "source_url": "https://ads.atmosphere.copernicus.eu/api/catalogue/v1/collections/cams-solar-radiation-timeseries",
+        "source_sha256": "a9f25626521a8ab3536f54636647154e454eb273c20585a6d142457338ab2a4b",
+        "source_excerpt": {
+          "title": "CAMS solar radiation time-series",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "2004-01-01T00:00:00+00:00",
+                  "2026-12-08T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      }
+    ],
+    "cds": [
+      {
+        "dataset_id": "reanalysis-era5-single-levels",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-single-levels",
+        "source_sha256": "26030d52be39ef28e08f1c03ddd9d40891e7c9ba9e18d5a33f7a4783c52a65db",
+        "source_excerpt": {
+          "title": "ERA5 hourly data on single levels from 1940 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1940-01-01T00:00:00+00:00",
+                  "2026-12-03T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "reanalysis-era5-pressure-levels",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-pressure-levels",
+        "source_sha256": "1772c8bdb96d22dca7d5368dc63644fd721092b9bef672ed322d7f8bd7313809",
+        "source_excerpt": {
+          "title": "ERA5 hourly data on pressure levels from 1940 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1940-01-01T00:00:00+00:00",
+                  "2026-12-03T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "reanalysis-era5-land",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-land",
+        "source_sha256": "f138b7eb5605a9f416c55e0e8ecbeda2c4a3c16de704fc3ef1efa3b099ca69a8",
+        "source_excerpt": {
+          "title": "ERA5-Land hourly data from 1950 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1950-01-01T00:00:00+00:00",
+                  "2026-12-03T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "reanalysis-era5-pressure-levels-monthly-means",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-era5-pressure-levels-monthly-means",
+        "source_sha256": "55b7e5fbbe7cd3b12a70d3b11aadff5f3ec3a7bf09de4203022ab129655afa90",
+        "source_excerpt": {
+          "title": "ERA5 monthly averaged data on pressure levels from 1940 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1940-01-01T00:00:00+00:00",
+                  "2026-11-01T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "reanalysis-carra-height-levels",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-carra-height-levels",
+        "source_sha256": "d548d0d10a244e41b55be516a233429742d392fe3c164649be585cf1dc494b56",
+        "source_excerpt": {
+          "title": "Arctic regional reanalysis on height levels from 1991 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  360.0,
+                  65.0,
+                  0.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1990-09-01T00:00:00+00:00",
+                  "2026-09-30T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "reanalysis-carra-model-levels",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-carra-model-levels",
+        "source_sha256": "dc3002eea8ce995deeb32251303e9a95a58c75e4899ae38bf280c48438ed6568",
+        "source_excerpt": {
+          "title": "Arctic regional reanalysis on model levels from 1991 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  360.0,
+                  65.0,
+                  0.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1990-09-01T00:00:00+00:00",
+                  "2026-09-30T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "reanalysis-oras5",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/reanalysis-oras5",
+        "source_sha256": "8104582c918f5fd4089972a57775058b0c4df139473348e2f2de162a5261cd7d",
+        "source_excerpt": {
+          "title": "ORAS5 global ocean reanalysis monthly data from 1958 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1958-01-01T00:00:00+00:00",
+                  "2026-10-01T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "satellite-sea-surface-temperature",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/satellite-sea-surface-temperature",
+        "source_sha256": "b891488c8dbfef8fc5efb9478d9b14e69565d78de78f3cff7ddc7da595ab2621",
+        "source_excerpt": {
+          "title": "Global sea surface temperature derived from satellite observations",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1979-07-13T00:00:00+00:00",
+                  "2026-11-18T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "insitu-observations-surface-marine",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/insitu-observations-surface-marine",
+        "source_sha256": "f0a2366d8821c63ee8c11c828c4775b3ad3a490c3d0549521bd3fc4fe0b8917d",
+        "source_excerpt": {
+          "title": "Global marine surface meteorological variables from 1850 to present from comprehensive in-situ observations",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1850-01-01T00:00:00+00:00",
+                  null
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "seasonal-original-single-levels",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/seasonal-original-single-levels",
+        "source_sha256": "3ccadeaf626742622c6bdd250853434cdb040b1e0696b38501fa0876cf379c0e",
+        "source_excerpt": {
+          "title": "Seasonal forecast daily and subdaily data on single levels",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1981-01-01T00:00:00+00:00",
+                  "2026-12-01T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-drought-historical-monthly",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-drought-historical-monthly",
+        "source_sha256": "7aac9111393db1b2afdb2e189d1c5bae9f74d5f8071a453cefa1a0f58f761f69",
+        "source_excerpt": {
+          "title": "Monthly drought indices from 1940 to present derived from ERA5 reanalysis",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -179.8,
+                  -89.8,
+                  179.8,
+                  83.8
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1940-01-01T00:00:00+00:00",
+                  "2026-10-01T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-era5-land-daily-statistics",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-era5-land-daily-statistics",
+        "source_sha256": "46197215ec46d0c12d30c17cd9de5a012d6d95de5c830a100169671f2ef9d318",
+        "source_excerpt": {
+          "title": "ERA5-Land post-processed daily statistics from 1950 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1950-01-01T00:00:00+00:00",
+                  "2026-12-03T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-era5-pressure-levels-daily-statistics",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-era5-pressure-levels-daily-statistics",
+        "source_sha256": "0acc3079a1eb24c573ae3495e3c6da3c9025b5d4e75bccc968680aca5b0335e9",
+        "source_excerpt": {
+          "title": "ERA5 post-processed daily statistics on pressure levels from 1940 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1940-01-01T00:00:00+00:00",
+                  "2026-12-03T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-era5-single-levels-daily-statistics",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-era5-single-levels-daily-statistics",
+        "source_sha256": "97e545fe291664f0d2148f6f342b6b44f80e1cfdf177925cf27f878049e3f79f",
+        "source_excerpt": {
+          "title": "ERA5 post-processed daily statistics on single levels from 1940 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1940-01-01T00:00:00+00:00",
+                  "2026-12-03T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-gridded-glacier-mass-change",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-gridded-glacier-mass-change",
+        "source_sha256": "3e6f5cad793f26d0675f32a947eee590852b23b7fa74bac1b998d4dc4b4ca134",
+        "source_excerpt": {
+          "title": "Glacier mass change gridded data from 1976 to present derived from the Fluctuations of Glaciers Database",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  179.75,
+                  -89.75,
+                  179.75,
+                  89.75
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1975-01-01T00:00:00+00:00",
+                  null
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-near-surface-meteorological-variables",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-near-surface-meteorological-variables",
+        "source_sha256": "da2af70f7bde33c9228a383cafdceae3ecb5134d0659bb133fc90f147a70f91e",
+        "source_excerpt": {
+          "title": "Near surface meteorological variables from 1979 to present derived from bias-corrected reanalysis",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1979-01-01T00:00:00+00:00",
+                  "2024-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-reanalysis-energy-moisture-budget",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-reanalysis-energy-moisture-budget",
+        "source_sha256": "782550caffa125bdb823efdbac6c809f26a2c9ee690682e3aa293ac147a03179",
+        "source_excerpt": {
+          "title": "Mass-consistent atmospheric energy and moisture budget monthly data from 1979 to present derived from ERA5 reanalysis",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -90.0,
+                  180.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1979-01-01T00:00:00+00:00",
+                  null
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-utci-historical",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-utci-historical",
+        "source_sha256": "2965ebee6ba17b96cacdd6d54bb323c92430201ede82641c25e7bfcbd42afe8f",
+        "source_excerpt": {
+          "title": "Thermal comfort indices derived from ERA5 reanalysis",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -60.0,
+                  360.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1939-12-01T00:00:00+00:00",
+                  "2026-12-03T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "derived-utci-historical-timeseries",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/derived-utci-historical-timeseries",
+        "source_sha256": "8b4f75ae0cce5c349e1417f713bfea01d88f9d8903bba6d7214cc47faca914e7",
+        "source_excerpt": {
+          "title": "Thermal comfort indices time-series derived from ERA5 reanalysis",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -60.0,
+                  360.0,
+                  90.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1940-01-01T00:00:00+00:00",
+                  "2025-05-09T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "ecv-for-climate-change",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/ecv-for-climate-change",
+        "source_sha256": "39c3865bf19af5c52757e5ae0ae39545ab56515496122acd2a973da78fdc1e0a",
+        "source_excerpt": {
+          "title": "Essential climate variables for assessment of climate variability from 1979 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1979-01-01T00:00:00+00:00",
+                  "2026-11-01T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "insitu-comprehensive-upper-air-observation-network",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/insitu-comprehensive-upper-air-observation-network",
+        "source_sha256": "249e730a5081ceaa1952fba7ab4a28ad8b8921ba043e508c5f1ba9f24d876a07",
+        "source_excerpt": {
+          "title": "Comprehensive Upper-air Observation Network from 1901 to present",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  -180.0,
+                  -89.0,
+                  180.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1901-01-01T00:00:00+00:00",
+                  "2024-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "insitu-glaciers-extent",
+        "source_url": "https://cds.climate.copernicus.eu/api/catalogue/v1/collections/insitu-glaciers-extent",
+        "source_sha256": "32e5a37cb7a5222268bb3f85ddc0394f3a07363731369ede97ad670012fcc01c",
+        "source_excerpt": {
+          "title": "Glaciers distribution data from the Randolph Glacier Inventory for year 2000",
+          "bbox": null,
+          "extent": {
+            "spatial": {
+              "bbox": [
+                [
+                  0.0,
+                  -89.0,
+                  360.0,
+                  89.0
+                ]
+              ]
+            },
+            "temporal": {
+              "interval": [
+                [
+                  "1998-01-01T00:00:00+00:00",
+                  "2010-12-31T00:00:00+00:00"
+                ]
+              ]
+            }
+          },
+          "datetime": null,
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      }
+    ],
+    "cmems": [
+      {
+        "dataset_id": "cmems_mod_med_phy-cur_anfc_4.2km-3D_PT1H-m_202611",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/MEDSEA_ANALYSISFORECAST_PHY_006_013/cmems_mod_med_phy-cur_anfc_4.2km-3D_PT1H-m_202611/dataset.stac.json",
+        "source_sha256": "e2e5b877ed14a94ffda5d29d492affcf237f0e626c8056f8b68480c6af237ad5",
+        "source_excerpt": {
+          "title": "Horizontal Velocity (3D) - Hourly Mean",
+          "bbox": [
+            -17.29166603088379,
+            30.1875,
+            36.29166793823242,
+            45.97916793823242
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2026-10-19T00:00:00Z",
+          "end_datetime": "2026-12-12T23:00:00Z",
+          "variables": {
+            "uo": {
+              "unit": "m s-1"
+            },
+            "vo": {
+              "unit": "m s-1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_mod_med_phy-sal_anfc_4.2km_P1D-m_202611",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/MEDSEA_ANALYSISFORECAST_PHY_006_013/cmems_mod_med_phy-sal_anfc_4.2km_P1D-m_202611/dataset.stac.json",
+        "source_sha256": "0b33da287aa5ca8e96839dc9e946aa02d470cc7fc6aa6d712a93fde198c2b72f",
+        "source_excerpt": {
+          "title": "Salinity (3D) - Daily Mean",
+          "bbox": [
+            -17.29166603088379,
+            30.1875,
+            36.29166793823242,
+            45.97916793823242
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2024-11-01T00:00:00Z",
+          "end_datetime": "2026-12-17T00:00:00Z",
+          "variables": {
+            "so": {
+              "unit": "0.001"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_mod_glo_phy_anfc_0.083deg_P1D-m_202406",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/GLOBAL_ANALYSISFORECAST_PHY_001_024/cmems_mod_glo_phy_anfc_0.083deg_P1D-m_202406/dataset.stac.json",
+        "source_sha256": "7be1e274f04bada8eaa0c00eeb224bed9cc09cc01e5570a409b20da0269fd053",
+        "source_excerpt": {
+          "title": "daily mean fields from Global Ocean Physics Analysis and Forecast updated Daily",
+          "bbox": [
+            -180,
+            -80,
+            179.91668701171875,
+            90
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2022-06-01T00:00:00Z",
+          "end_datetime": "2026-12-18T00:00:00Z",
+          "variables": {
+            "ist": {
+              "unit": "degrees_C"
+            },
+            "mlotst": {
+              "unit": "m"
+            },
+            "pbo": {
+              "unit": "dbar"
+            },
+            "siage": {
+              "unit": "years"
+            },
+            "sialb": {
+              "unit": "%"
+            },
+            "siconc": {
+              "unit": "1"
+            },
+            "sisnthick": {
+              "unit": "m"
+            },
+            "sithick": {
+              "unit": "m"
+            },
+            "sivelo": {
+              "unit": "m s-1"
+            },
+            "sob": {
+              "unit": "1e-3"
+            },
+            "tob": {
+              "unit": "degrees_C"
+            },
+            "usi": {
+              "unit": "m s-1"
+            },
+            "vsi": {
+              "unit": "m s-1"
+            },
+            "zos": {
+              "unit": "m"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_mod_glo_phy_anfc_merged-uv_PT1H-i_202211",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/GLOBAL_ANALYSISFORECAST_PHY_001_024/cmems_mod_glo_phy_anfc_merged-uv_PT1H-i_202211/dataset.stac.json",
+        "source_sha256": "46c6b2aba2107c8a0c078bf38dc56bdd4faa785e6cb5b69a2b5030d0011e7cb2",
+        "source_excerpt": {
+          "title": "hourly mean merged surface currents from oceanic circulation, tides and waves",
+          "bbox": [
+            -180,
+            -80,
+            179.9166717529297,
+            90
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2020-11-01T00:00:00Z",
+          "end_datetime": "2026-12-18T23:00:00Z",
+          "variables": {
+            "uo": {
+              "unit": "m s-1"
+            },
+            "utide": {
+              "unit": "m s-1"
+            },
+            "utotal": {
+              "unit": "m s-1"
+            },
+            "vo": {
+              "unit": "m s-1"
+            },
+            "vsdx": {
+              "unit": "m s-1"
+            },
+            "vsdy": {
+              "unit": "m s-1"
+            },
+            "vtide": {
+              "unit": "m s-1"
+            },
+            "vtotal": {
+              "unit": "m s-1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_mod_glo_bgc_my_0.25deg_P1M-m_202406",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/GLOBAL_MULTIYEAR_BGC_001_029/cmems_mod_glo_bgc_my_0.25deg_P1M-m_202406/dataset.stac.json",
+        "source_sha256": "3e4403e2eb5ee7c5950856d610accba41d6768607c94173baea5f11d5c94862e",
+        "source_excerpt": {
+          "title": "Monthly mean fields for product GLOBAL_REANALYSIS_BIO_001_029",
+          "bbox": [
+            -180,
+            -80,
+            179.75,
+            90
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "1993-01-01T00:00:00Z",
+          "end_datetime": "2026-09-01T00:00:00Z",
+          "variables": {
+            "chl": {
+              "unit": "mg m-3"
+            },
+            "fe": {
+              "unit": "mmol m-3"
+            },
+            "no3": {
+              "unit": "mmol m-3"
+            },
+            "nppv": {
+              "unit": "mg m-3 day-1"
+            },
+            "o2": {
+              "unit": "mmol m-3"
+            },
+            "ph": {
+              "unit": "1"
+            },
+            "phyc": {
+              "unit": "mmol m-3"
+            },
+            "po4": {
+              "unit": "mmol m-3"
+            },
+            "si": {
+              "unit": "mmol m-3"
+            },
+            "spco2": {
+              "unit": "Pa"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_mod_med_phy-temp_my_4.2km_P1D-m_202511",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/MEDSEA_MULTIYEAR_PHY_006_004/cmems_mod_med_phy-temp_my_4.2km_P1D-m_202511/dataset.stac.json",
+        "source_sha256": "899293eba680d68a33d4fd3b557aa257cb5d2afc69ec9a7cdf8f3db1a4c12c67",
+        "source_excerpt": {
+          "title": "Potential Temperature (3D) - Daily Mean",
+          "bbox": [
+            -6,
+            30.1875,
+            36.29166793823242,
+            45.97916793823242
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "1987-01-01T00:00:00Z",
+          "end_datetime": "2026-10-31T00:00:00Z",
+          "variables": {
+            "bottomT": {
+              "unit": "degrees_C"
+            },
+            "thetao": {
+              "unit": "degrees_C"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_obs-sl_glo_phy-ssh_my_allsat-l4-duacs-0.125deg_P1D_202411",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SEALEVEL_GLO_PHY_L4_MY_008_047/cmems_obs-sl_glo_phy-ssh_my_allsat-l4-duacs-0.125deg_P1D_202411/dataset.stac.json",
+        "source_sha256": "ff04463656a40e858ff62af05f4b181c8dde757154588d793fea43ed4bf9a233",
+        "source_excerpt": {
+          "title": "DT merged all satellites Global Ocean Gridded SSALTO/DUACS Sea Surface Height L4 product and derived variables",
+          "bbox": [
+            -179.9375,
+            -89.9375,
+            179.9375,
+            89.9375
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "1993-01-01T00:00:00Z",
+          "end_datetime": "2026-05-15T00:00:00Z",
+          "variables": {
+            "adt": {
+              "unit": "m"
+            },
+            "err_sla": {
+              "unit": "m"
+            },
+            "err_ugosa": {
+              "unit": "m/s"
+            },
+            "err_vgosa": {
+              "unit": "m/s"
+            },
+            "flag_ice": {},
+            "sla": {
+              "unit": "m"
+            },
+            "tpa_correction": {
+              "unit": "m"
+            },
+            "ugos": {
+              "unit": "m/s"
+            },
+            "ugosa": {
+              "unit": "m/s"
+            },
+            "vgos": {
+              "unit": "m/s"
+            },
+            "vgosa": {
+              "unit": "m/s"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_obs-mob_glo_phy_my_0.125deg_P1M-m_202511",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/MULTIOBS_GLO_PHY_TSUV_3D_MYNRT_015_012/cmems_obs-mob_glo_phy_my_0.125deg_P1M-m_202511/dataset.stac.json",
+        "source_sha256": "7867f93c5895f227f321928129e504497061a8bcaaa83efeb5547c8d40308a56",
+        "source_excerpt": {
+          "title": "ARMOR3D REP - TSHUVMld Global Ocean Observation-based Product monthly average",
+          "bbox": [
+            -179.9375,
+            -82.1875,
+            179.9375,
+            89.9375
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "1993-01-01T00:00:00Z",
+          "end_datetime": "2025-05-01T00:00:00Z",
+          "variables": {
+            "mlotst": {
+              "unit": "m"
+            },
+            "so": {
+              "unit": "0.001"
+            },
+            "to": {
+              "unit": "degrees_C"
+            },
+            "ugo": {
+              "unit": "m s-1"
+            },
+            "vgo": {
+              "unit": "m s-1"
+            },
+            "zo": {
+              "unit": "m"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_obs-sst_atl_phy_nrt_l3s_P1D-m_202211",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_ATL_PHY_L3S_NRT_010_037/cmems_obs-sst_atl_phy_nrt_l3s_P1D-m_202211/dataset.stac.json",
+        "source_sha256": "1893397d2806543c7af5204b3bd5197f5f9d906c7f18c61c99a1d8502b3967df",
+        "source_excerpt": {
+          "title": "ODYSSEA North-East Atlantic Sea Surface Temperature Gridded Level 3S Daily Multi-Sensor Observations",
+          "bbox": [
+            -23.989999771118164,
+            6.010000228881836,
+            15.989999771118164,
+            64.98999786376953
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2021-01-01T00:00:00Z",
+          "end_datetime": "2026-12-08T00:00:00Z",
+          "variables": {
+            "adjusted_sea_surface_temperature": {
+              "unit": "kelvin"
+            },
+            "bias_to_reference_sst": {
+              "unit": "kelvin"
+            },
+            "or_latitude": {
+              "unit": "degrees_north"
+            },
+            "or_longitude": {
+              "unit": "degrees_east"
+            },
+            "or_number_of_pixels": {
+              "unit": "1"
+            },
+            "quality_level": {},
+            "satellite_zenith_angle": {
+              "unit": "degrees"
+            },
+            "sea_surface_temperature": {
+              "unit": "kelvin"
+            },
+            "sea_surface_temperature_stddev": {
+              "unit": "kelvin"
+            },
+            "solar_zenith_angle": {
+              "unit": "angular_degree"
+            },
+            "sources_of_sst": {},
+            "sses_bias": {
+              "unit": "kelvin"
+            },
+            "sses_standard_deviation": {
+              "unit": "kelvin"
+            },
+            "sst_dtime": {
+              "unit": "second"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_obs-wind_glo_phy_nrt_l4_0.125deg_PT1H_202207",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/WIND_GLO_PHY_L4_NRT_012_004/cmems_obs-wind_glo_phy_nrt_l4_0.125deg_PT1H_202207/dataset.stac.json",
+        "source_sha256": "ecb1a7567bd7ee53cd3e6ee26a0f098311c1f50e21249e7b76146cdffec248c6",
+        "source_excerpt": {
+          "title": " Global Ocean - Wind and Stress - Hourly - From Scatterometer and Model",
+          "bbox": [
+            -179.9375,
+            -89.9375,
+            179.9375,
+            89.9375
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2020-07-01T00:00:00Z",
+          "end_datetime": "2026-12-07T23:00:00Z",
+          "variables": {
+            "air_density": {
+              "unit": "kg m-3"
+            },
+            "eastward_stress": {
+              "unit": "N m-2"
+            },
+            "eastward_stress_bias": {
+              "unit": "N m-2"
+            },
+            "eastward_stress_sdd": {
+              "unit": "N m-2"
+            },
+            "eastward_wind": {
+              "unit": "m s-1"
+            },
+            "eastward_wind_bias": {
+              "unit": "m s-1"
+            },
+            "eastward_wind_sdd": {
+              "unit": "m s-1"
+            },
+            "northward_stress": {
+              "unit": "N m-2"
+            },
+            "northward_stress_bias": {
+              "unit": "N m-2"
+            },
+            "northward_stress_sdd": {
+              "unit": "N m-2"
+            },
+            "northward_wind": {
+              "unit": "m s-1"
+            },
+            "northward_wind_bias": {
+              "unit": "m s-1"
+            },
+            "northward_wind_sdd": {
+              "unit": "m s-1"
+            },
+            "number_of_observations": {
+              "unit": "1"
+            },
+            "number_of_observations_divcurl": {
+              "unit": "1"
+            },
+            "stress_curl": {
+              "unit": "N m-3"
+            },
+            "stress_curl_bias": {
+              "unit": "N m-3"
+            },
+            "stress_curl_dv": {
+              "unit": "N2 m-6"
+            },
+            "stress_divergence": {
+              "unit": "N m-3"
+            },
+            "stress_divergence_bias": {
+              "unit": "N m-3"
+            },
+            "stress_divergence_dv": {
+              "unit": "N2 m-6"
+            },
+            "wind_curl": {
+              "unit": "s-1"
+            },
+            "wind_curl_bias": {
+              "unit": "s-1"
+            },
+            "wind_curl_dv": {
+              "unit": "s-2"
+            },
+            "wind_divergence": {
+              "unit": "s-1"
+            },
+            "wind_divergence_bias": {
+              "unit": "s-1"
+            },
+            "wind_divergence_dv": {
+              "unit": "s-2"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "C3S-GLO-SST-L4-REP-OBS-SST_202506",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_GLO_SST_L4_REP_OBSERVATIONS_010_024/C3S-GLO-SST-L4-REP-OBS-SST_202506/dataset.stac.json",
+        "source_sha256": "6cb29a45da8753639255a24a7ba67d8b035c0c31e3aa548737d9c44786d13f0c",
+        "source_excerpt": {
+          "title": "Global Sea and Ice Surface Temperature, L4, 5km daily reprocessed SST and IST",
+          "bbox": [
+            -179.97500610351562,
+            -89.9749984741211,
+            179.97500610351562,
+            89.97500610351562
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "1982-01-01T00:00:00Z",
+          "end_datetime": "2024-12-31T00:00:00Z",
+          "variables": {
+            "analysed_sst": {
+              "unit": "kelvin"
+            },
+            "analysed_st": {
+              "unit": "kelvin"
+            },
+            "analysis_error_sst": {
+              "unit": "kelvin"
+            },
+            "analysis_error_st": {
+              "unit": "kelvin"
+            },
+            "mask": {},
+            "sea_ice_fraction": {
+              "unit": "1"
+            },
+            "sea_ice_fraction_flag": {}
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "CERSAT-GLO-SEAICE_30DAYS_DRIFT_ASCAT_SSMI_MERGED_RAN-OBS_FULL_TIME_SERIE_202311",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SEAICE_ARC_SEAICE_L3_REP_OBSERVATIONS_011_010/CERSAT-GLO-SEAICE_30DAYS_DRIFT_ASCAT_SSMI_MERGED_RAN-OBS_FULL_TIME_SERIE_202311/dataset.stac.json",
+        "source_sha256": "fa81358e9b8a18c73c581539ba423cfa38ed2ce6e4a7fa925ca5ae582c153528",
+        "source_excerpt": {
+          "title": "Arctic Ocean - Sea Ice - 30 days Drift, ASCAT/SSMI",
+          "bbox": [
+            -179.5,
+            60,
+            180,
+            89.5
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2007-02-01T00:00:00Z",
+          "end_datetime": "2026-05-01T00:00:00Z",
+          "variables": {
+            "eastward_sea_ice_velocity": {
+              "unit": "m/s"
+            },
+            "northward_sea_ice_velocity": {
+              "unit": "m/s"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "DMI-ARC-SEAICE_BERG-L4-NRT-OBS_202511",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_007/DMI-ARC-SEAICE_BERG-L4-NRT-OBS_202511/dataset.stac.json",
+        "source_sha256": "802e1512fa68de55236d05f77025182cb463e649d39b46096d87787593f7d8ff",
+        "source_excerpt": {
+          "title": "Arctic Iceberg Density, L3, 10km daily  (DMI-ARC-SEAICE_BERG-L4-NRT-OBS)",
+          "bbox": [
+            -180,
+            30,
+            179.8999999999795,
+            89.93999999999991
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2023-11-25T06:40:00Z",
+          "end_datetime": "2026-12-09T02:43:00Z",
+          "variables": {
+            "extrem_lev": {
+              "unit": "1"
+            },
+            "ibc": {
+              "unit": "1e-2 km-2"
+            },
+            "stat_perc": {
+              "unit": "%"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "DMI-ARC-SEAICE_TEMP-L4-NRT-OBS",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SEAICE_ARC_SEAICE_L4_NRT_OBSERVATIONS_011_008/DMI-ARC-SEAICE_TEMP-L4-NRT-OBS/dataset.stac.json",
+        "source_sha256": "c2969312e88668df18f29039b990a55176f1b7e80bd868b51dd75bb4ff76ea36",
+        "source_excerpt": {
+          "title": "Arctic Sea and Ice Surface Temperature, L4, 5km daily  (DMI-ARC-SEAICE_TEMP-L4-NRT-OBS)",
+          "bbox": [
+            -179.97500610351562,
+            58,
+            179.97500610351562,
+            89.94999694824219
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2018-01-01T00:00:00Z",
+          "end_datetime": "2026-12-07T00:00:00Z",
+          "variables": {
+            "analysed_st": {
+              "unit": "kelvin"
+            },
+            "analysis_error": {
+              "unit": "kelvin"
+            },
+            "mask": {},
+            "observation_max": {
+              "unit": "kelvin"
+            },
+            "observation_min": {
+              "unit": "kelvin"
+            },
+            "observation_num": {
+              "unit": "1"
+            },
+            "observation_std": {
+              "unit": "kelvin"
+            },
+            "sea_ice_fraction": {
+              "unit": "1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "DMI-BALTIC-SST-L3S-NRT-OBS_FULL_TIME_SERIE_201904",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_BAL_SST_L3S_NRT_OBSERVATIONS_010_032/DMI-BALTIC-SST-L3S-NRT-OBS_FULL_TIME_SERIE_201904/dataset.stac.json",
+        "source_sha256": "234fb742fb170b2a59c27cca7ab7cd2e1f2370b86f5c1c793751c6fdf376311d",
+        "source_excerpt": {
+          "title": "DMI North Sea/Baltic Sea SST, L3S, (SST_BAL_SST_L3S_NRT_OBSERVATIONS_010_032)",
+          "bbox": [
+            -10,
+            48,
+            30,
+            66
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2019-03-11T00:00:00Z",
+          "end_datetime": "2026-12-09T00:00:00Z",
+          "variables": {
+            "mask": {},
+            "or_number_of_sst_pixels": {},
+            "quality_level": {},
+            "sea_ice_fraction": {
+              "unit": "1"
+            },
+            "sea_surface_temperature": {
+              "unit": "kelvin"
+            },
+            "source_of_sst": {
+              "unit": "1"
+            },
+            "sses_bias": {
+              "unit": "kelvin"
+            },
+            "sses_standard_deviation": {
+              "unit": "kelvin"
+            },
+            "sum_square_sst": {
+              "unit": "Celsius2"
+            },
+            "sum_sst": {
+              "unit": "Celsius"
+            },
+            "sst_dtime": {
+              "unit": "seconds"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "DMI-BALTIC-SST-L4-NRT-OBS_FULL_TIME_SERIE_202511",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_BAL_SST_L4_NRT_OBSERVATIONS_010_007_b/DMI-BALTIC-SST-L4-NRT-OBS_FULL_TIME_SERIE_202511/dataset.stac.json",
+        "source_sha256": "279a1c0ce12ae557009ac4549a4ba11fa150eaa1059a19cbf1c46fbe2d484f55",
+        "source_excerpt": {
+          "title": "DMI Sea Surface Temperature analysis",
+          "bbox": [
+            -10,
+            48,
+            30,
+            66
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2018-12-04T00:00:00Z",
+          "end_datetime": "2026-12-09T00:00:00Z",
+          "variables": {
+            "analysed_sst": {
+              "unit": "kelvin"
+            },
+            "analysis_error": {
+              "unit": "kelvin"
+            },
+            "mask": {},
+            "sea_ice_fraction": {
+              "unit": "1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "DTU-GLO-SEAICE_DRIFT-NORTH-L4-NRT-OBS",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SEAICE_GLO_SEAICE_L4_NRT_OBSERVATIONS_011_006/DTU-GLO-SEAICE_DRIFT-NORTH-L4-NRT-OBS/dataset.stac.json",
+        "source_sha256": "1991dd899221b784a177d4a0d6018438a0cee0655512f26e5a99681c912f6bd8",
+        "source_excerpt": {
+          "title": "DTU-GLO-SEAICE_DRIFT-NORTH-L4-NRT-OBS",
+          "bbox": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "extent": null,
+          "datetime": "1970-01-01T00:00:00.000000Z",
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "FMI-BAL-SEAICE_CONC-L4-NRT-OBS",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SEAICE_BAL_SEAICE_L4_NRT_OBSERVATIONS_011_004/FMI-BAL-SEAICE_CONC-L4-NRT-OBS/dataset.stac.json",
+        "source_sha256": "97c005881f6a4ae129ca43dd70ba99280eaef614d99e125b976d9944004a2efd",
+        "source_excerpt": {
+          "title": "Baltic Ice Concentration, L4, 1km daily (FMI-BAL-SEAICE_CONC-L4-NRT-OBS)",
+          "bbox": [
+            9,
+            53.20000076293945,
+            31,
+            66.19999694824219
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2018-01-01T00:00:00Z",
+          "end_datetime": "2026-12-08T00:00:00Z",
+          "variables": {
+            "concentration_range": {
+              "unit": "%"
+            },
+            "ice_concentration": {
+              "unit": "%"
+            },
+            "product_quality": {
+              "unit": "%"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "FMI-BAL-SEAICE_DRIFT-SAR-NRT-OBS",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SEAICE_BAL_SEAICE_L4_NRT_OBSERVATIONS_011_011/FMI-BAL-SEAICE_DRIFT-SAR-NRT-OBS/dataset.stac.json",
+        "source_sha256": "d5b9c1e15447a3fc6298992eeafcfe1c3fa54037d14f77845a8c47fa66e166a1",
+        "source_excerpt": {
+          "title": "FMI-BAL-SEAICE_DRIFT-SAR-NRT-OBS",
+          "bbox": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "extent": null,
+          "datetime": "1970-01-01T00:00:00.000000Z",
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {}
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "IFREMER-ATL-SST-L4-NRT-OBS_FULL_TIME_SERIE_201904",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_ATL_SST_L4_NRT_OBSERVATIONS_010_025/IFREMER-ATL-SST-L4-NRT-OBS_FULL_TIME_SERIE_201904/dataset.stac.json",
+        "source_sha256": "830302cfb545df82b725e3f7e235c50d458918e23c1c8e073cecbe04b867a3dc",
+        "source_excerpt": {
+          "title": "ODYSSEA North-East Atlantic Sea Surface Temperature Gridded Level 4 Daily Multi-Sensor Observations",
+          "bbox": [
+            -20.989999771118164,
+            9.010000228881836,
+            12.989999771118164,
+            61.9900016784668
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2018-01-01T00:00:00Z",
+          "end_datetime": "2026-12-08T00:00:00Z",
+          "variables": {
+            "analysed_sst": {
+              "unit": "kelvin"
+            },
+            "analysis_error": {
+              "unit": "kelvin"
+            },
+            "mask": {},
+            "sea_ice_fraction": {
+              "unit": "1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "IFREMER-GLOB-SST-L3-NRT-OBS_FULL_TIME_SERIE_202211",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_GLO_SST_L3S_NRT_OBSERVATIONS_010_010/IFREMER-GLOB-SST-L3-NRT-OBS_FULL_TIME_SERIE_202211/dataset.stac.json",
+        "source_sha256": "9894103913a6355d992f2e95ff8617d5cc34a9d350c58ede4a3400f5a0f78a04",
+        "source_excerpt": {
+          "title": "ODYSSEA Global Sea Surface Temperature Gridded Level 3S Daily Multi-Sensor Observations",
+          "bbox": [
+            -179.9499969482422,
+            -79.94999694824219,
+            179.9499969482422,
+            79.94999694824219
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2021-01-01T00:00:00Z",
+          "end_datetime": "2026-12-08T00:00:00Z",
+          "variables": {
+            "adjusted_sea_surface_temperature": {
+              "unit": "kelvin"
+            },
+            "bias_to_reference_sst": {
+              "unit": "kelvin"
+            },
+            "or_latitude": {
+              "unit": "degrees_north"
+            },
+            "or_longitude": {
+              "unit": "degrees_east"
+            },
+            "or_number_of_pixels": {
+              "unit": "1"
+            },
+            "quality_level": {},
+            "satellite_zenith_angle": {
+              "unit": "degrees"
+            },
+            "sea_surface_temperature": {
+              "unit": "kelvin"
+            },
+            "sea_surface_temperature_stddev": {
+              "unit": "kelvin"
+            },
+            "solar_zenith_angle": {
+              "unit": "angular_degree"
+            },
+            "sources_of_sst": {},
+            "sses_bias": {
+              "unit": "kelvin"
+            },
+            "sses_standard_deviation": {
+              "unit": "kelvin"
+            },
+            "sst_dtime": {
+              "unit": "second"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_GLO_SST_L4_NRT_OBSERVATIONS_010_001/METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2/dataset.stac.json",
+        "source_sha256": "cb5da5fca388c3d571f463fd584219a2ebc77e391a75d5657d223b3c93043ce3",
+        "source_excerpt": {
+          "title": "Global SST & Sea Ice Analysis, L4 OSTIA, 0.05 deg daily (METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2)",
+          "bbox": [
+            -179.97500610351562,
+            -89.9749984741211,
+            179.97500610351562,
+            89.9749984741211
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2007-01-01T00:00:00Z",
+          "end_datetime": "2026-12-08T00:00:00Z",
+          "variables": {
+            "analysed_sst": {
+              "unit": "kelvin"
+            },
+            "analysis_error": {
+              "unit": "kelvin"
+            },
+            "mask": {},
+            "sea_ice_fraction": {
+              "unit": "1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      }
+    ]
+  }
+}

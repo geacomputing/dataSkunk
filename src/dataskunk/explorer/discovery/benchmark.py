@@ -10,8 +10,8 @@ from pathlib import Path
 from dataskunk.explorer.discovery.query import Query, search
 
 
-def run(path, output):
-    queries = {
+def benchmark_queries():
+    return {
         "variable": Query(variable="sea_water_temperature"),
         "mediterranean_time": Query(bbox=(-6, 30, 36, 46), temporal=("2020-01-01", "2020-12-31")),
         "vertical_pressure": Query(vertical=("pressure", 500, 1000, "hPa")),
@@ -20,8 +20,11 @@ def run(path, output):
         "geometry": Query(geometry={"type": "Polygon", "coordinates": [[[10, 34], [20, 34], [20, 40], [10, 40], [10, 34]]]}),
         "access_method": Query(access_method="timeChunked"),
     }
+
+
+def run(path, output):
     results = {}
-    for label, query in queries.items():
+    for label, query in benchmark_queries().items():
         start = time.perf_counter(); counts = Counter(result["match"] for result in search(path, query))
         results[label] = {"seconds": round(time.perf_counter() - start, 3), "matches": dict(counts), "returned": sum(counts.values())}
     output.mkdir(parents=True, exist_ok=True)

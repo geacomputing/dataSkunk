@@ -10,6 +10,13 @@ from cf_units import Unit, suppress_errors
 _UDUNITS_LOCK = threading.RLock()
 
 
+def _udunits_spelling(unit):
+    """Disambiguate explicit Celsius spellings; bare C may mean coulomb."""
+    if isinstance(unit, str) and re.fullmatch(r"\s*degrees?\s+(?:C|Celsius)\s*", unit, flags=re.IGNORECASE):
+        return "degree_Celsius"
+    return unit
+
+
 def unit_equivalence(unit: str | None, canonical: str | None, *, modifier=None, cell_methods=None) -> dict:
     if not unit or not canonical: return {"status": "unknown", "reason": "unit or canonical unit missing"}
     if cell_methods: return {"status": "unknown", "reason": "cell_methods unit transformation not evaluated"}
@@ -17,8 +24,10 @@ def unit_equivalence(unit: str | None, canonical: str | None, *, modifier=None, 
     expected = "1" if modifier == "number_of_observations" else canonical
     try:
         with _UDUNITS_LOCK, suppress_errors():
-            observed = Unit(unit)
-            target = Unit(expected)
+            observed = Unit(_udunits_spelling(unit))
+            target = Unit(_udunits_spelling(expected))
+            if unit.strip() == "C" and target.is_convertible(Unit("K")):
+                return {"status": "unknown", "reason": "C is ambiguous between Celsius and coulomb", "observed_unit": unit, "canonical_unit": expected}
             if observed.is_unknown() or observed.is_no_unit() or target.is_unknown() or target.is_no_unit():
                 return {"status": "unknown", "reason": "unit explicitly unknown or not a physical unit", "observed_unit": unit, "canonical_unit": expected}
             reference_time = observed.is_time_reference()
@@ -78,7 +87,7 @@ def compare_values(left, right, left_unit=None, right_unit=None):
     if isinstance(left, (int, float)) and not isinstance(left, bool) and isinstance(right, (int, float)) and not isinstance(right, bool) and left_unit and right_unit:
         try:
             with _UDUNITS_LOCK, suppress_errors():
-                source, target = Unit(right_unit), Unit(left_unit)
+                source, target = Unit(_udunits_spelling(right_unit)), Unit(_udunits_spelling(left_unit))
                 if source.is_convertible(target):
                     converted = float(source.convert(right, target))
                     return {"status": "equivalent" if math.isclose(left, converted, rel_tol=1e-8, abs_tol=1e-10) else "conflict", "policy": "preserve both", "converted_right": converted}

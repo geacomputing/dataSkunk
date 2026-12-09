@@ -15,10 +15,10 @@ Scientific data downloads, PostgreSQL, NCAR, downloader and web work are out of 
 
 1. Architecture/security: diagnosed; **open**. Marine Toolbox has no public per-request session injection hook; removing its global interceptor without a replacement would drop request-level pacing. Process-wide output/logging controls also need isolated-client redesign. Do not mark complete.
 2. Query correctness: in progress. Variable-bound candidate evaluation and scoped evidence added; synthetic regression suite passes. Independent reference evidence, conflict/partial-list semantics and performance remain open. See `docs/query_semantics.md`.
-3. Independent reference benchmark: pending.
-4. Targeted enrichment: pending.
-5. Incremental synchronization: pending.
-6. Reproducibility/performance: pending.
+3. Independent reference benchmark: 60 portable unreviewed candidates selected (all 16 ADS); scientific review and at least 20 independent gold queries remain open.
+4. Targeted enrichment: explicit Celsius spellings repaired and full offline scientific audit rerun; provider extraction and regeneration of normalized claims remain open.
+5. Incremental synchronization: transactional durable queue, leases, stale-worker protection and per-source checksum detection implemented and tested; automatic ingestion and harvester queue integration remain open.
+6. Reproducibility/performance: portable candidate manifest, comparable cohort metrics and compact query projection implemented; projection 0.92–1.20 s across seven samples with matching results. Dependency lock, robust p95 and snapshot storage improvements remain open.
 
 ## Resume procedure
 
@@ -30,3 +30,10 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - Variable-bound query regressions and full suite: 45 passed.
 - Benchmark command needs `PYTHONPATH=src` unless the package is installed.
 - Next: independently test the query changes; review incomplete variable-list exclusion and conflict handling; complete provider isolation and remaining phases.
+
+## Consolidation checkpoint after partial implementation
+
+- Full offline suite: 50 passed. Details and benchmark limits: `docs/consolidation_technical_report.md`.
+- New durable queue is not wired to the harvesting worker: do not mark queued tasks complete without processing and recording success. On upgrading an older snapshot store, existing observed records are conservatively queued once.
+- Reference candidates are **not** reviewed ground truth. Do not report precision or false-exclusion acceptance results from them.
+- Resume with provider isolation and actual independent reference review; then connect queue to complete ingestion, lock dependencies, regenerate the normalized scientific audit, benchmark repeatedly and issue a final report.

@@ -24,10 +24,18 @@ def fingerprint(value):
 
 
 def source_checksum(record):
-    for claim in (record.get("claims") or {}).get("identifier", []):
-        value = (claim.get("provenance") or {}).get("checksum")
-        if value: return value
-    return None
+    """Fingerprint all source-scoped checksums, not just the STAC identifier."""
+    sources = set()
+    def visit(value):
+        if isinstance(value, dict):
+            provenance = value.get("provenance")
+            if isinstance(provenance, dict) and provenance.get("checksum"):
+                sources.add(tuple(str(provenance.get(k) or "") for k in ("source", "path", "method", "scope", "checksum")))
+            for child in value.values(): visit(child)
+        elif isinstance(value, list):
+            for child in value: visit(child)
+    visit(record)
+    return hashlib.sha256(canonical(sorted(sources)).encode()).hexdigest() if sources else None
 
 
 class SnapshotStore:
@@ -40,7 +48,17 @@ class SnapshotStore:
         CREATE TABLE IF NOT EXISTS objects(hash TEXT PRIMARY KEY, body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS snapshot_records(snapshot_id TEXT NOT NULL REFERENCES snapshots(id), provider TEXT NOT NULL, dataset_id TEXT NOT NULL, object_hash TEXT NOT NULL REFERENCES objects(hash), semantic_hash TEXT NOT NULL, observed INTEGER NOT NULL, PRIMARY KEY(snapshot_id,provider,dataset_id));
         CREATE TABLE IF NOT EXISTS changes(snapshot_id TEXT NOT NULL REFERENCES snapshots(id), provider TEXT NOT NULL, dataset_id TEXT NOT NULL, kind TEXT NOT NULL, old_hash TEXT, new_hash TEXT);
+        CREATE TABLE IF NOT EXISTS enrichment_queue(provider TEXT NOT NULL, dataset_id TEXT NOT NULL, snapshot_id TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'pending', owner TEXT, lease_until REAL, PRIMARY KEY(provider,dataset_id));
+        CREATE TABLE IF NOT EXISTS sync_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
+        # Older stores have no durable completion history. Conservatively queue
+        # the current observed records once rather than assuming work succeeded.
+        if not self.db.execute("SELECT 1 FROM sync_meta WHERE key='queue_initialized'").fetchone():
+            head = self.latest()
+            with self.db:
+                if head:
+                    self.db.execute("INSERT OR IGNORE INTO enrichment_queue(provider,dataset_id,snapshot_id) SELECT provider,dataset_id,snapshot_id FROM snapshot_records WHERE snapshot_id=? AND observed=1", (head,))
+                self.db.execute("INSERT OR IGNORE INTO sync_meta VALUES ('queue_initialized','1')")
 
     def close(self): self.db.close()
 
@@ -64,7 +82,7 @@ class SnapshotStore:
             current[key] = (object_hash, semantic_hash, True, item)
             objects[object_hash] = body
             if key not in old: changes.append((provider, identifier, "added", None, object_hash))
-            elif old[key][1] != semantic_hash:
+            elif old[key][1] != semantic_hash or source_checksum(old[key][2]) != source_checksum(item):
                 changes.append((provider, identifier, "modified", old[key][0], object_hash))
                 old_source, new_source = source_checksum(old[key][2]), source_checksum(item)
                 if old_source and new_source and old_source != new_source:
@@ -99,6 +117,11 @@ class SnapshotStore:
                 self.db.executemany("INSERT OR IGNORE INTO objects VALUES (?,?)", objects.items())
                 self.db.executemany("INSERT INTO snapshot_records VALUES (?,?,?,?,?,?)", [(snapshot_id, p, i, h, semantic, int(seen)) for (p, i), (h, semantic, seen, _) in current.items()])
                 self.db.executemany("INSERT INTO changes VALUES (?,?,?,?,?,?)", [(snapshot_id, *change) for change in changes])
+                queue = {(provider, identifier) for provider, identifier, kind, _, _ in changes if kind in {"added", "source_modified", "modified_unknown_source"}}
+                self.db.executemany("""INSERT INTO enrichment_queue(provider,dataset_id,snapshot_id) VALUES (?,?,?)
+                    ON CONFLICT(provider,dataset_id) DO UPDATE SET snapshot_id=excluded.snapshot_id,
+                    revision=enrichment_queue.revision+1, state='pending', owner=NULL, lease_until=NULL""",
+                    [(provider, identifier, snapshot_id) for provider, identifier in sorted(queue)])
         except BaseException:
             self.db.rollback(); raise
         return snapshot_id, changes, True
@@ -106,3 +129,31 @@ class SnapshotStore:
     def enrichment_plan(self, snapshot_id):
         rows = self.db.execute("SELECT DISTINCT provider,dataset_id FROM changes WHERE snapshot_id=? AND kind IN ('added','source_modified','modified_unknown_source') ORDER BY provider,dataset_id", (snapshot_id,))
         return [{"provider": p, "dataset_id": i} for p, i in rows]
+
+    def pending_enrichment(self):
+        """Return unfinished work, including currently leased tasks."""
+        rows = self.db.execute("SELECT provider,dataset_id,revision,state FROM enrichment_queue WHERE state != 'done' ORDER BY provider,dataset_id")
+        return [{"provider": p, "dataset_id": i, "revision": r, "state": state} for p, i, r, state in rows]
+
+    def claim_enrichment(self, owner, lease_seconds=300, *, now=None):
+        """Atomically lease one task; expired leases are automatically recoverable."""
+        import time
+        if not owner or lease_seconds <= 0: raise ValueError("An owner and positive lease are required")
+        now = time.time() if now is None else now
+        try:
+            self.db.execute("BEGIN IMMEDIATE")
+            row = self.db.execute("SELECT provider,dataset_id,revision FROM enrichment_queue WHERE state='pending' OR (state='leased' AND lease_until <= ?) ORDER BY provider,dataset_id LIMIT 1", (now,)).fetchone()
+            if row:
+                self.db.execute("UPDATE enrichment_queue SET state='leased',owner=?,lease_until=? WHERE provider=? AND dataset_id=?", (owner, now + lease_seconds, row[0], row[1]))
+            self.db.commit()
+        except BaseException:
+            self.db.rollback(); raise
+        return {"provider": row[0], "dataset_id": row[1], "revision": row[2], "owner": owner} if row else None
+
+    def complete_enrichment(self, task, *, now=None):
+        """A stale worker must never complete work scheduled by a newer snapshot."""
+        import time
+        now = time.time() if now is None else now
+        with self.db:
+            cursor = self.db.execute("UPDATE enrichment_queue SET state='done',owner=NULL,lease_until=NULL WHERE provider=? AND dataset_id=? AND revision=? AND owner=? AND state='leased' AND lease_until > ?", (task["provider"], task["dataset_id"], task["revision"], task["owner"], now))
+        return cursor.rowcount == 1

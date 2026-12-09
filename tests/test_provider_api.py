@@ -163,3 +163,19 @@ def test_authenticated_harvest_then_incremental_cache(tmp_path, monkeypatch):
     for root in (tmp_path / "reports", tmp_path / "cache"):
         for path in root.rglob("*"):
             if path.is_file(): assert secret.encode() not in path.read_bytes()
+
+
+def test_encoded_synthetic_credentials_do_not_enter_cache(tmp_path):
+    from urllib.parse import quote
+    from dataskunk.explorer.providers.api_base import secret_variants
+    username, password = "synthetic+user", "synthetic/p@ssword!"
+    combined = base64.b64encode(f"{username}:{password}".encode()).decode()
+    encoded = base64.b64encode(password.encode()).decode()
+    claims = [{"field": "description", "value": value} for value in (username, password, combined, encoded, quote(password, safe=""))]
+    cache = ApiCache(tmp_path / "cache", secrets=(username, password))
+    cache.put("cmems", "synthetic", claims, (username, password))
+    restored = cache.get("cmems", "synthetic")
+    assert all(claim["value"] == "[redacted]" for claim in restored["claims"])
+    payload = b"".join(path.read_bytes() for path in (tmp_path / "cache").rglob("*") if path.is_file())
+    for value in secret_variants((username, password)):
+        assert value.encode() not in payload

@@ -19,6 +19,11 @@ def test_cf_dsg_classification_uses_metadata_not_title():
 
 def test_udunits_normalization_and_semantic_conflict():
     assert unit_equivalence("degree_Celsius", "K")["status"] == "equivalent"
+    assert unit_equivalence("degrees C", "K")["status"] == "equivalent"
+    assert unit_equivalence("degree C", "K")["status"] == "equivalent"
+    assert unit_equivalence("C", "K")["status"] == "unknown"
+    assert unit_equivalence("C", "coulomb")["status"] == "equivalent"
+    assert compare_values(273.15, 0, "K", "degrees C")["status"] == "equivalent"
     assert unit_equivalence("m", "s")["status"] == "incompatible"
     assert unit_equivalence("unknown", "m")["status"] == "unknown"
     assert unit_equivalence("days since 1900-01-01 00:00:00", "s")["status"] == "equivalent"
@@ -170,3 +175,77 @@ def test_unknown_standard_name_is_not_a_confirmed_variable_match():
     dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
         variables=[Variable(identifier="x", standard_names=[Claim(value="air_temperature", status=MetadataStatus.UNKNOWN)])])
     assert evaluate(dataset, Query(variable="air_temperature"))["match"] == "unknown"
+
+
+def test_durable_queue_recovers_expired_leases_and_rejects_stale_completion(tmp_path):
+    path = tmp_path / "queue.sqlite3"
+    item = {"identifier": "a", "provider": {"identifier": "p"}, "claims": {
+        "identifier": [{"value": "a", "provenance": {"source": "stac", "checksum": "stac1"}}],
+        "units": [{"value": "K", "provenance": {"source": "form", "checksum": "form1"}}]}}
+    store = SnapshotStore(path)
+    store.ingest([item], {"p": True})
+    task = store.claim_enrichment("worker1", lease_seconds=10, now=100)
+    assert task and store.claim_enrichment("worker2", now=105) is None
+    store.close()
+    store = SnapshotStore(path)
+    # Re-ingesting an unchanged snapshot must retain unfinished work.
+    assert store.ingest([item], {"p": True})[2] is False
+    assert len(store.pending_enrichment()) == 1
+    task2 = store.claim_enrichment("worker2", lease_seconds=10, now=111)
+    assert task2 and not store.complete_enrichment(task, now=111)
+    # A complementary-source change invalidates an in-flight worker.
+    item["claims"]["units"][0]["provenance"]["checksum"] = "form2"
+    _, changes, _ = store.ingest([item], {"p": True})
+    assert any(change[2] == "source_modified" for change in changes)
+    assert not store.complete_enrichment(task2, now=112)
+    task3 = store.claim_enrichment("worker3", now=112)
+    assert task3["revision"] > task2["revision"]
+    assert store.complete_enrichment(task3, now=112)
+    assert store.pending_enrichment() == []
+    store.close()
+
+
+def test_presence_comparison_uses_identical_assessed_cohorts(tmp_path):
+    from dataskunk.explorer.normalization.quality import run
+    catalogue = tmp_path / "catalogue.jsonl"
+    catalogue.write_text(Dataset(identifier="x", provider=Provider(identifier="p")).model_dump_json() + "\n")
+    fields = tmp_path / "fields.csv"
+    fields.write_text("provider,before_status,before_present,after_present\np,explicit_valid,True,True\np,explicit_valid,True,\np,not_assessed,False,True\n")
+    conflicts = tmp_path / "conflicts.jsonl"
+    conflicts.write_text("")
+    result = run(catalogue, fields, conflicts, tmp_path / "cache", tmp_path / "output")
+    assert result["dataset_field_presence"]["p"] == {"before_denominator": 1, "before_present": 1, "after_denominator": 1, "after_present": 1}
+
+
+def test_query_projection_preserves_results_and_provenance(tmp_path):
+    from dataskunk.explorer.discovery.projection import build, verify_fresh
+    from dataskunk.explorer.discovery.query import search
+    dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
+        variables=[Variable(identifier="temp", spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 10, 10], status=MetadataStatus.VALID)]))],
+        extensions={"variable_inventory_complete": True, "irrelevant": "large metadata"})
+    source, projection = tmp_path / "source.jsonl", tmp_path / "projection.jsonl"
+    source.write_text(dataset.model_dump_json() + "\n")
+    assert build(source, projection)["records"] == 1
+    assert verify_fresh(source, projection)
+    queries = [Query(variable="temp", bbox=(1, 1, 2, 2)), Query(variable="missing"), Query(bbox=(20, 20, 21, 21)), Query(access_method="zarr")]
+    for query in queries:
+        assert list(search(source, query, {})) == list(search(projection, query, {}))
+    source.write_text(source.read_text() + "\n")
+    assert not verify_fresh(source, projection)
+    with pytest.raises(ValueError):
+        build(source, source)
+
+
+def test_reference_candidates_are_portable_and_honestly_unreviewed():
+    from pathlib import Path
+    from urllib.parse import urlsplit
+    manifest = json.loads(Path("config/reference60_candidates.json").read_text())
+    assert manifest["status"] == "unreviewed_candidates"
+    assert {provider: len(rows) for provider, rows in manifest["providers"].items()} == {"ads": 16, "cds": 22, "cmems": 22}
+    for provider, rows in manifest["providers"].items():
+        assert len({row["dataset_id"] for row in rows}) == len(rows)
+        for row in rows:
+            assert row["review_status"] == "unreviewed"
+            assert len(row["source_sha256"]) == 64
+            parts = urlsplit(row["source_url"])
+            assert parts.scheme == "https" and not (parts.username or parts.password or parts.query or parts.fragment)

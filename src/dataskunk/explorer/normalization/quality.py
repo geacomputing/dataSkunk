@@ -35,10 +35,11 @@ def run(catalogue, field_audit, conflicts_path, cache_dir, output):
     with field_audit.open(encoding="utf-8", newline="") as handle:
         for row in csv.DictReader(handle):
             key = row["provider"]
-            if row["before_status"] not in {"undetermined", "not_applicable", "not_assessed"}:
+            # Compare exactly the same dataset-field observations on both
+            # sides; an absent after assessment cannot count only in baseline.
+            if row["before_status"] not in {"undetermined", "not_applicable", "not_assessed"} and row["before_present"] in {"True", "False"} and row["after_present"] in {"True", "False"}:
                 presence[key]["before_denominator"] += 1
                 presence[key]["before_present"] += int(row["before_present"] == "True")
-            if row["after_present"] in {"True", "False"} and row["before_status"] not in {"undetermined", "not_applicable", "not_assessed"}:
                 presence[key]["after_denominator"] += 1
                 presence[key]["after_present"] += int(row["after_present"] == "True")
     aliases_path = cache_dir / (digest(CF95.encode()) + ".json")
