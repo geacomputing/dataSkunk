@@ -1,0 +1,26 @@
+{
+  "status": "unreviewed_candidates",
+  "warning": "These are query designs, not independently established expected answers. Do not use for precision or recall claims.",
+  "queries": [
+    {"id":"q01","variable":"air_temperature","bbox":[-10,35,30,70]},
+    {"id":"q02","variable":"sea_water_temperature","bbox":[-6,30,36,46],"temporal":["2020-01-01","2020-12-31"]},
+    {"id":"q03","variable":"sea_water_salinity","bbox":[-6,30,36,46],"vertical":["depth",0,200,"m"]},
+    {"id":"q04","variable":"eastward_sea_water_velocity","bbox":[-6,30,36,46],"vertical":["depth",0,100,"m"]},
+    {"id":"q05","variable":"sea_surface_temperature","temporal":["2010-01-01","2010-12-31"],"temporal_resolution":[0,1,"days"]},
+    {"id":"q06","variable":"air_temperature","vertical":["pressure",500,1000,"hPa"]},
+    {"id":"q07","variable":"mass_concentration_of_ozone_in_air","temporal_resolution":[0,3,"hours"]},
+    {"id":"q08","classification":"trajectory","bbox":[-40,20,0,60]},
+    {"id":"q09","classification":"vertical_profile","vertical":["depth",0,1000,"m"]},
+    {"id":"q10","classification":"fixed_station","bbox":[-6,30,36,46]},
+    {"id":"q11","classification":"satellite_observation","temporal":["2015-01-01","2015-12-31"]},
+    {"id":"q12","classification":"numerical_model","spatial_resolution":[0,0.25,"degrees"]},
+    {"id":"q13","classification":"irregular_grid","bbox":[-6,30,36,46]},
+    {"id":"q14","classification":"unstructured_mesh","bbox":[-20,20,40,70]},
+    {"id":"q15","variable":"sea_water_potential_temperature","vertical":["depth",500,1000,"m"]},
+    {"id":"q16","variable":"air_temperature","vertical":["altitude",1000,10000,"m"]},
+    {"id":"q17","variable":"sea_water_temperature","bbox":[170,-20,-170,20]},
+    {"id":"q18","variable":"precipitation_flux","temporal_resolution":[0,1,"days"],"temporal":["2000-01-01","2005-12-31"]},
+    {"id":"q19","variable":"sea_surface_height_above_geoid","spatial_resolution":[0,0.125,"degrees"]},
+    {"id":"q20","variable":"sea_water_salinity","bbox":[-6,30,36,46],"temporal":["2020-01-01","2020-12-31"],"vertical":["depth",0,100,"m"],"access_method":"arco-geo-series"}
+  ]
+}

@@ -21,7 +21,7 @@ def main():
     inventory = json.loads(raw)["providers"]
     pilot = json.loads(PILOT.read_bytes())["datasets"]
     result = {"status": "unreviewed_candidates", "warning": "Selection and source excerpts are not independent reference answers; scientific review and ground truth are required.",
-              "inventory_sha256": digest(raw), "selection": "All ADS, 10 pilot CDS/CMEMS plus sorted distinct-product additions, then sorted cached IDs to 22 each.", "providers": {}}
+              "inventory_sha256": digest(raw), "selection": "All ADS; CDS and CMEMS pilots plus Marine in-situ candidates, then sorted distinct-product additions and cached IDs to 22 each. Names guide selection only, not scientific classifications.", "providers": {}}
     for provider, limit in (("ads", 16), ("cds", 22), ("cmems", 22)):
         available = {x["identifier"]: x for x in inventory[provider]["current"]}
         eligible = {}
@@ -35,6 +35,15 @@ def main():
         selection = [identifier for identifier in pilot[provider] if identifier in eligible]
         if provider == "ads": selection = sorted(eligible)
         else:
+            if provider == "cmems":
+                # Selection targets for later evidence-based review; names do
+                # not establish feature types or variable dimensionality.
+                targets = ("cmems_obs-ins_glo_phy-cur_my_drifter_PT1H_202511--ext--history",
+                           "cmems_obs-ins_glo_phy-cur_my_argo_irr_202511--ext--history",
+                           "cmems_obs-ins_glo_phy-cur_my_glider_irr_202511--ext--history",
+                           "global_omi_natlantic_amoc_26N_profile_202411")
+                for identifier in targets:
+                    if identifier in eligible and identifier not in selection: selection.append(identifier)
             parents = {eligible[i][0].get("parent_identifier") for i in selection if eligible[i][0].get("parent_identifier")}
             for identifier in sorted(eligible):
                 parent = eligible[identifier][0].get("parent_identifier")

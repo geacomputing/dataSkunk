@@ -18,7 +18,7 @@ Scientific data downloads, PostgreSQL, NCAR, downloader and web work are out of 
 3. Independent reference benchmark: 60 portable unreviewed candidates selected (all 16 ADS); scientific review and at least 20 independent gold queries remain open.
 4. Targeted enrichment: explicit Celsius spellings repaired and full offline scientific audit rerun; provider extraction and regeneration of normalized claims remain open.
 5. Incremental synchronization: transactional durable queue, leases, stale-worker protection and per-source checksum detection implemented and tested; automatic ingestion and harvester queue integration remain open.
-6. Reproducibility/performance: portable candidate manifest, comparable cohort metrics and compact query projection implemented; projection 0.92–1.20 s across seven samples with matching results. Dependency lock, robust p95 and snapshot storage improvements remain open.
+6. Reproducibility/performance: portable candidate manifest, comparable cohort metrics and compact query projection implemented; projection 0.92–1.20 s across seven samples with matching results. A platform-specific SHA-256 Conda lock was captured; an offline dry-run succeeded against the local package cache. Cross-platform locks, clean-environment installation, robust p95 and snapshot storage improvements remain open.
 
 ## Resume procedure
 
@@ -37,3 +37,10 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - New durable queue is not wired to the harvesting worker: do not mark queued tasks complete without processing and recording success. On upgrading an older snapshot store, existing observed records are conservatively queued once.
 - Reference candidates are **not** reviewed ground truth. Do not report precision or false-exclusion acceptance results from them.
 - Resume with provider isolation and actual independent reference review; then connect queue to complete ingestion, lock dependencies, regenerate the normalized scientific audit, benchmark repeatedly and issue a final report.
+
+## Latest continuation
+
+- Added 20 explicitly unreviewed query designs and broadened the reference candidates towards drifter, Argo, glider and profile products; no expected answers or scientific classifications are inferred from names.
+- Added unique lease tokens to prevent stale completion when a worker name is reused; concurrent worker and recovery regressions pass.
+- Captured `config/locks/linux-64.explicit.txt` (361 conda packages, SHA-256 hashes, no pip-only packages); local offline dry-run succeeded.
+- Full offline suite: 54 passed. The core acceptance criteria and provider isolation remain open.

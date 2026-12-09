@@ -249,3 +249,53 @@ def test_reference_candidates_are_portable_and_honestly_unreviewed():
             assert len(row["source_sha256"]) == 64
             parts = urlsplit(row["source_url"])
             assert parts.scheme == "https" and not (parts.username or parts.password or parts.query or parts.fragment)
+
+
+def test_reference_query_designs_remain_explicitly_unreviewed():
+    from pathlib import Path
+    data = json.loads(Path("config/reference_query_candidates.json").read_text())
+    assert data["status"] == "unreviewed_candidates"
+    assert len(data["queries"]) >= 20
+    assert len({q["id"] for q in data["queries"]}) == len(data["queries"])
+    for item in data["queries"]:
+        Query(**{key: value for key, value in item.items() if key != "id"})
+
+
+def test_platform_lock_contains_only_public_hashed_urls():
+    from pathlib import Path
+    from urllib.parse import urlsplit
+    lock = Path("config/locks/linux-64.explicit.txt").read_text().splitlines()
+    urls = [urlsplit(line) for line in lock if line.startswith("https://")]
+    assert "@EXPLICIT" in lock and len(urls) > 100
+    assert all(not (url.username or url.password or url.query) and len(url.fragment) == 64 for url in urls)
+
+
+def test_concurrent_queue_workers_cannot_claim_same_task(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    path = tmp_path / "queue.sqlite3"
+    store = SnapshotStore(path)
+    store.ingest([{"identifier": "a", "provider": {"identifier": "p"}}], {"p": True})
+    store.close()
+    barrier = Barrier(2)
+    def acquire(owner):
+        local = SnapshotStore(path)
+        barrier.wait()
+        try:
+            return local.claim_enrichment(owner, now=100)
+        finally:
+            local.close()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        tasks = list(pool.map(acquire, ("one", "two")))
+    assert sum(task is not None for task in tasks) == 1
+
+
+def test_reused_worker_identity_cannot_complete_an_expired_lease(tmp_path):
+    store = SnapshotStore(tmp_path / "queue.sqlite3")
+    store.ingest([{"identifier": "a", "provider": {"identifier": "p"}}], {"p": True})
+    first = store.claim_enrichment("worker", lease_seconds=10, now=100)
+    second = store.claim_enrichment("worker", lease_seconds=10, now=111)
+    assert first["lease_token"] != second["lease_token"]
+    assert not store.complete_enrichment(first, now=112)
+    assert store.complete_enrichment(second, now=112)
+    store.close()

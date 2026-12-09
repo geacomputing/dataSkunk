@@ -2,7 +2,7 @@
   "status": "unreviewed_candidates",
   "warning": "Selection and source excerpts are not independent reference answers; scientific review and ground truth are required.",
   "inventory_sha256": "24598f6c2e522d43ebb4948539f968bbe797bcec9dc05a13dba0fd351ee04473",
-  "selection": "All ADS, 10 pilot CDS/CMEMS plus sorted distinct-product additions, then sorted cached IDs to 22 each.",
+  "selection": "All ADS; CDS and CMEMS pilots plus Marine in-situ candidates, then sorted distinct-product additions and cached IDs to 22 each. Names guide selection only, not scientific classifications.",
   "providers": {
     "ads": [
       {
@@ -1791,6 +1791,123 @@
         "review_status": "unreviewed"
       },
       {
+        "dataset_id": "cmems_obs-ins_glo_phy-cur_my_drifter_PT1H_202511--ext--history",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/INSITU_GLO_PHY_UV_DISCRETE_MY_013_044/cmems_obs-ins_glo_phy-cur_my_drifter_PT1H_202511--ext--history/dataset.stac.json",
+        "source_sha256": "68ec626e38498427b0a59052820f8cc73ee6d453eff30b71f7f950b688c72cc5",
+        "source_excerpt": {
+          "title": "cmems_obs-ins_glo_phy-cur_my_drifter_PT1H_202511--ext--history",
+          "bbox": [
+            -180,
+            -78.30715942382812,
+            179.99996948242188,
+            89.90898895263672
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "1979-12-11T04:00:00Z",
+          "end_datetime": "2026-01-30T23:00:00Z",
+          "variables": {
+            "EWCT": {
+              "unit": "m s-1"
+            },
+            "NSCT": {
+              "unit": "m s-1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_obs-ins_glo_phy-cur_my_argo_irr_202511--ext--history",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/INSITU_GLO_PHY_UV_DISCRETE_MY_013_044/cmems_obs-ins_glo_phy-cur_my_argo_irr_202511--ext--history/dataset.stac.json",
+        "source_sha256": "e4d21a11064705e28d4479b0315c6eb812fa509af59a985b4717e2e9ecebc62f",
+        "source_excerpt": {
+          "title": "cmems_obs-ins_glo_phy-cur_my_argo_irr_202511--ext--history",
+          "bbox": [
+            -180,
+            -77.93949890136719,
+            179.99989318847656,
+            87.80599975585938
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "1995-09-07T09:36:33Z",
+          "end_datetime": "2024-08-07T21:02:48Z",
+          "variables": {
+            "EWCT": {
+              "unit": "m s-1"
+            },
+            "NSCT": {
+              "unit": "m s-1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "cmems_obs-ins_glo_phy-cur_my_glider_irr_202511--ext--history",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/INSITU_GLO_PHY_UV_DISCRETE_MY_013_044/cmems_obs-ins_glo_phy-cur_my_glider_irr_202511--ext--history/dataset.stac.json",
+        "source_sha256": "e3c7bb32fee549901efa2b826ea71bc3e8e3e39bb4674b217683fe4982612541",
+        "source_excerpt": {
+          "title": "cmems_obs-ins_glo_phy-cur_my_glider_irr_202511--ext--history",
+          "bbox": [
+            -140.6551513671875,
+            -55.02185821533203,
+            168.16920471191406,
+            79.66735076904297
+          ],
+          "extent": null,
+          "datetime": null,
+          "start_datetime": "2004-09-30T13:20:30Z",
+          "end_datetime": "2025-04-28T05:52:48Z",
+          "variables": {
+            "EWCT": {
+              "unit": "m s-1"
+            },
+            "NSCT": {
+              "unit": "m s-1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
+        "dataset_id": "global_omi_natlantic_amoc_26N_profile_202411",
+        "source_url": "https://stac.marine.copernicus.eu/metadata/GLOBAL_OMI_NATLANTIC_amoc_26N_profile/global_omi_natlantic_amoc_26N_profile_202411/dataset.stac.json",
+        "source_sha256": "39d8ff778373fb14c7f48769e1830ad907d00e866772446c57929d05dc9af0ea",
+        "source_excerpt": {
+          "title": "global_omi_natlantic_amoc_26N_profile_202411",
+          "bbox": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "extent": null,
+          "datetime": "1970-01-01T00:00:00.000000Z",
+          "start_datetime": null,
+          "end_datetime": null,
+          "variables": {
+            "amoc_cglo": {
+              "unit": "m3 s-1"
+            },
+            "amoc_glor": {
+              "unit": "m3 s-1"
+            },
+            "amoc_mean": {
+              "unit": "m3 s-1"
+            },
+            "amoc_oras": {
+              "unit": "m3 s-1"
+            },
+            "amoc_std": {
+              "unit": "m3 s-1"
+            }
+          }
+        },
+        "review_status": "unreviewed"
+      },
+      {
         "dataset_id": "C3S-GLO-SST-L4-REP-OBS-SST_202506",
         "source_url": "https://stac.marine.copernicus.eu/metadata/SST_GLO_SST_L4_REP_OBSERVATIONS_010_024/C3S-GLO-SST-L4-REP-OBS-SST_202506/dataset.stac.json",
         "source_sha256": "6cb29a45da8753639255a24a7ba67d8b035c0c31e3aa548737d9c44786d13f0c",
@@ -2052,147 +2169,6 @@
             },
             "product_quality": {
               "unit": "%"
-            }
-          }
-        },
-        "review_status": "unreviewed"
-      },
-      {
-        "dataset_id": "FMI-BAL-SEAICE_DRIFT-SAR-NRT-OBS",
-        "source_url": "https://stac.marine.copernicus.eu/metadata/SEAICE_BAL_SEAICE_L4_NRT_OBSERVATIONS_011_011/FMI-BAL-SEAICE_DRIFT-SAR-NRT-OBS/dataset.stac.json",
-        "source_sha256": "d5b9c1e15447a3fc6298992eeafcfe1c3fa54037d14f77845a8c47fa66e166a1",
-        "source_excerpt": {
-          "title": "FMI-BAL-SEAICE_DRIFT-SAR-NRT-OBS",
-          "bbox": [
-            0,
-            0,
-            0,
-            0
-          ],
-          "extent": null,
-          "datetime": "1970-01-01T00:00:00.000000Z",
-          "start_datetime": null,
-          "end_datetime": null,
-          "variables": {}
-        },
-        "review_status": "unreviewed"
-      },
-      {
-        "dataset_id": "IFREMER-ATL-SST-L4-NRT-OBS_FULL_TIME_SERIE_201904",
-        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_ATL_SST_L4_NRT_OBSERVATIONS_010_025/IFREMER-ATL-SST-L4-NRT-OBS_FULL_TIME_SERIE_201904/dataset.stac.json",
-        "source_sha256": "830302cfb545df82b725e3f7e235c50d458918e23c1c8e073cecbe04b867a3dc",
-        "source_excerpt": {
-          "title": "ODYSSEA North-East Atlantic Sea Surface Temperature Gridded Level 4 Daily Multi-Sensor Observations",
-          "bbox": [
-            -20.989999771118164,
-            9.010000228881836,
-            12.989999771118164,
-            61.9900016784668
-          ],
-          "extent": null,
-          "datetime": null,
-          "start_datetime": "2018-01-01T00:00:00Z",
-          "end_datetime": "2026-12-08T00:00:00Z",
-          "variables": {
-            "analysed_sst": {
-              "unit": "kelvin"
-            },
-            "analysis_error": {
-              "unit": "kelvin"
-            },
-            "mask": {},
-            "sea_ice_fraction": {
-              "unit": "1"
-            }
-          }
-        },
-        "review_status": "unreviewed"
-      },
-      {
-        "dataset_id": "IFREMER-GLOB-SST-L3-NRT-OBS_FULL_TIME_SERIE_202211",
-        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_GLO_SST_L3S_NRT_OBSERVATIONS_010_010/IFREMER-GLOB-SST-L3-NRT-OBS_FULL_TIME_SERIE_202211/dataset.stac.json",
-        "source_sha256": "9894103913a6355d992f2e95ff8617d5cc34a9d350c58ede4a3400f5a0f78a04",
-        "source_excerpt": {
-          "title": "ODYSSEA Global Sea Surface Temperature Gridded Level 3S Daily Multi-Sensor Observations",
-          "bbox": [
-            -179.9499969482422,
-            -79.94999694824219,
-            179.9499969482422,
-            79.94999694824219
-          ],
-          "extent": null,
-          "datetime": null,
-          "start_datetime": "2021-01-01T00:00:00Z",
-          "end_datetime": "2026-12-08T00:00:00Z",
-          "variables": {
-            "adjusted_sea_surface_temperature": {
-              "unit": "kelvin"
-            },
-            "bias_to_reference_sst": {
-              "unit": "kelvin"
-            },
-            "or_latitude": {
-              "unit": "degrees_north"
-            },
-            "or_longitude": {
-              "unit": "degrees_east"
-            },
-            "or_number_of_pixels": {
-              "unit": "1"
-            },
-            "quality_level": {},
-            "satellite_zenith_angle": {
-              "unit": "degrees"
-            },
-            "sea_surface_temperature": {
-              "unit": "kelvin"
-            },
-            "sea_surface_temperature_stddev": {
-              "unit": "kelvin"
-            },
-            "solar_zenith_angle": {
-              "unit": "angular_degree"
-            },
-            "sources_of_sst": {},
-            "sses_bias": {
-              "unit": "kelvin"
-            },
-            "sses_standard_deviation": {
-              "unit": "kelvin"
-            },
-            "sst_dtime": {
-              "unit": "second"
-            }
-          }
-        },
-        "review_status": "unreviewed"
-      },
-      {
-        "dataset_id": "METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2",
-        "source_url": "https://stac.marine.copernicus.eu/metadata/SST_GLO_SST_L4_NRT_OBSERVATIONS_010_001/METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2/dataset.stac.json",
-        "source_sha256": "cb5da5fca388c3d571f463fd584219a2ebc77e391a75d5657d223b3c93043ce3",
-        "source_excerpt": {
-          "title": "Global SST & Sea Ice Analysis, L4 OSTIA, 0.05 deg daily (METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2)",
-          "bbox": [
-            -179.97500610351562,
-            -89.9749984741211,
-            179.97500610351562,
-            89.9749984741211
-          ],
-          "extent": null,
-          "datetime": null,
-          "start_datetime": "2007-01-01T00:00:00Z",
-          "end_datetime": "2026-12-08T00:00:00Z",
-          "variables": {
-            "analysed_sst": {
-              "unit": "kelvin"
-            },
-            "analysis_error": {
-              "unit": "kelvin"
-            },
-            "mask": {},
-            "sea_ice_fraction": {
-              "unit": "1"
             }
           }
         },

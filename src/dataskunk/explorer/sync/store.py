@@ -48,9 +48,17 @@ class SnapshotStore:
         CREATE TABLE IF NOT EXISTS objects(hash TEXT PRIMARY KEY, body TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS snapshot_records(snapshot_id TEXT NOT NULL REFERENCES snapshots(id), provider TEXT NOT NULL, dataset_id TEXT NOT NULL, object_hash TEXT NOT NULL REFERENCES objects(hash), semantic_hash TEXT NOT NULL, observed INTEGER NOT NULL, PRIMARY KEY(snapshot_id,provider,dataset_id));
         CREATE TABLE IF NOT EXISTS changes(snapshot_id TEXT NOT NULL REFERENCES snapshots(id), provider TEXT NOT NULL, dataset_id TEXT NOT NULL, kind TEXT NOT NULL, old_hash TEXT, new_hash TEXT);
-        CREATE TABLE IF NOT EXISTS enrichment_queue(provider TEXT NOT NULL, dataset_id TEXT NOT NULL, snapshot_id TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'pending', owner TEXT, lease_until REAL, PRIMARY KEY(provider,dataset_id));
+        CREATE TABLE IF NOT EXISTS enrichment_queue(provider TEXT NOT NULL, dataset_id TEXT NOT NULL, snapshot_id TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 1, state TEXT NOT NULL DEFAULT 'pending', owner TEXT, lease_until REAL, lease_token TEXT, PRIMARY KEY(provider,dataset_id));
         CREATE TABLE IF NOT EXISTS sync_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
         """)
+        if "lease_token" not in {row[1] for row in self.db.execute("PRAGMA table_info(enrichment_queue)")}:
+            try:
+                self.db.execute("BEGIN IMMEDIATE")
+                if "lease_token" not in {row[1] for row in self.db.execute("PRAGMA table_info(enrichment_queue)")}:
+                    self.db.execute("ALTER TABLE enrichment_queue ADD COLUMN lease_token TEXT")
+                self.db.commit()
+            except BaseException:
+                self.db.rollback(); raise
         # Older stores have no durable completion history. Conservatively queue
         # the current observed records once rather than assuming work succeeded.
         if not self.db.execute("SELECT 1 FROM sync_meta WHERE key='queue_initialized'").fetchone():
@@ -120,7 +128,7 @@ class SnapshotStore:
                 queue = {(provider, identifier) for provider, identifier, kind, _, _ in changes if kind in {"added", "source_modified", "modified_unknown_source"}}
                 self.db.executemany("""INSERT INTO enrichment_queue(provider,dataset_id,snapshot_id) VALUES (?,?,?)
                     ON CONFLICT(provider,dataset_id) DO UPDATE SET snapshot_id=excluded.snapshot_id,
-                    revision=enrichment_queue.revision+1, state='pending', owner=NULL, lease_until=NULL""",
+                    revision=enrichment_queue.revision+1, state='pending', owner=NULL, lease_until=NULL, lease_token=NULL""",
                     [(provider, identifier, snapshot_id) for provider, identifier in sorted(queue)])
         except BaseException:
             self.db.rollback(); raise
@@ -137,6 +145,7 @@ class SnapshotStore:
 
     def claim_enrichment(self, owner, lease_seconds=300, *, now=None):
         """Atomically lease one task; expired leases are automatically recoverable."""
+        import secrets
         import time
         if not owner or lease_seconds <= 0: raise ValueError("An owner and positive lease are required")
         now = time.time() if now is None else now
@@ -144,16 +153,17 @@ class SnapshotStore:
             self.db.execute("BEGIN IMMEDIATE")
             row = self.db.execute("SELECT provider,dataset_id,revision FROM enrichment_queue WHERE state='pending' OR (state='leased' AND lease_until <= ?) ORDER BY provider,dataset_id LIMIT 1", (now,)).fetchone()
             if row:
-                self.db.execute("UPDATE enrichment_queue SET state='leased',owner=?,lease_until=? WHERE provider=? AND dataset_id=?", (owner, now + lease_seconds, row[0], row[1]))
+                token = secrets.token_hex(16)
+                self.db.execute("UPDATE enrichment_queue SET state='leased',owner=?,lease_until=?,lease_token=? WHERE provider=? AND dataset_id=?", (owner, now + lease_seconds, token, row[0], row[1]))
             self.db.commit()
         except BaseException:
             self.db.rollback(); raise
-        return {"provider": row[0], "dataset_id": row[1], "revision": row[2], "owner": owner} if row else None
+        return {"provider": row[0], "dataset_id": row[1], "revision": row[2], "owner": owner, "lease_token": token} if row else None
 
     def complete_enrichment(self, task, *, now=None):
         """A stale worker must never complete work scheduled by a newer snapshot."""
         import time
         now = time.time() if now is None else now
         with self.db:
-            cursor = self.db.execute("UPDATE enrichment_queue SET state='done',owner=NULL,lease_until=NULL WHERE provider=? AND dataset_id=? AND revision=? AND owner=? AND state='leased' AND lease_until > ?", (task["provider"], task["dataset_id"], task["revision"], task["owner"], now))
+            cursor = self.db.execute("UPDATE enrichment_queue SET state='done',owner=NULL,lease_until=NULL,lease_token=NULL WHERE provider=? AND dataset_id=? AND revision=? AND owner=? AND lease_token=? AND state='leased' AND lease_until > ?", (task["provider"], task["dataset_id"], task["revision"], task["owner"], task["lease_token"], now))
         return cursor.rowcount == 1
