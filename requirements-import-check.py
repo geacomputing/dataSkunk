@@ -28,6 +28,7 @@ MODULES = (
     "pandas",
     "zarr",
     "netCDF4",
+    "cf_units",
     "fastapi",
     "uvicorn",
     "rich",

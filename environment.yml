@@ -34,6 +34,7 @@ dependencies:
   - pyarrow=26.0.1
   - zarr=3.4.2
   - netcdf4=1.7.5
+  - cf-units=3.3.1
   # Backend and exploration
   - fastapi=0.165.2
   - uvicorn=0.55.0

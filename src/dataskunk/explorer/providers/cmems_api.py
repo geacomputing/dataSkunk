@@ -11,6 +11,43 @@ from dataskunk.explorer.enrichment.base import candidate
 from dataskunk.explorer.providers.api_base import quiet_client
 
 
+def extract_part(section, source_url, method="copernicusmarine.describe: service"):
+    claims = []
+    for service in section.get("services", []):
+        for key, field in (("service_name", "access_methods"), ("service_format", "formats"), ("uri", "endpoints")):
+            if service.get(key): claims.append(candidate(field, service[key], source_url, method + "." + key))
+        for variable in service.get("variables", []):
+            name = variable.get("short_name")
+            if not name: continue
+            scope = f"variable:{name}"
+            for key, field in (("short_name", "variables"), ("standard_name", "cf_standard_names"), ("units", "variable_units"), ("bbox", "bounding_box")):
+                if variable.get(key) is not None: claims.append(candidate(field, variable[key], source_url, method + ".variables." + key, scope=scope))
+            for coord in variable.get("coordinates", []):
+                axis = str(coord.get("axis") or "").lower()
+                if axis in {"z", "depth", "elevation"}:
+                    for key, field in (("coordinate_id", "vertical_dimensions"), ("coordinate_unit", "vertical_units"), ("values", "vertical_coordinates"), ("step", "vertical_resolution")):
+                        if coord.get(key) is not None: claims.append(candidate(field, coord[key], source_url, method + ".coordinates." + key, scope=scope))
+                elif axis in {"x", "y", "latitude", "longitude"} and coord.get("step") is not None:
+                    claims.append(candidate("spatial_resolution", coord["step"], source_url, method + ".coordinates.step", scope=scope))
+                elif axis in {"t", "time"} and coord.get("step") is not None:
+                    claims.append(candidate("temporal_resolution", coord["step"], source_url, method + ".coordinates.step", scope=scope))
+    return claims
+
+
+def parse_cached_item(document, source_url):
+    """Use the official Toolbox's item parser without making network requests."""
+    import pystac
+    from copernicusmarine.catalogue_parser.models import CopernicusMarinePart
+    try:
+        _, _, part = get_version_and_part_from_full_dataset_id(document["id"])
+        with quiet_client():
+            parsed = CopernicusMarinePart.from_metadata_item(pystac.Item.from_dict(document), part, source_url)
+        if parsed is None: return [], "toolbox_no_active_services"
+        return extract_part(parsed.model_dump(mode="json"), source_url, "copernicusmarine cached STAC parser: service"), "cached_stac_parsed"
+    except Exception:
+        return [], "toolbox_parse_error"
+
+
 class MarineAdapter:
     def __init__(self, credentials, limiter):
         self.credentials, self.limiter = credentials, limiter
@@ -64,25 +101,7 @@ class MarineAdapter:
                             for section in ver.get("parts", []):
                                 if section.get("name") != part: continue
                                 found = True
-                                for service in section.get("services", []):
-                                    method = "copernicusmarine.describe: service"
-                                    for key, field in (("service_name", "access_methods"), ("service_format", "formats"), ("uri", "endpoints")):
-                                        if service.get(key): claims.append(candidate(field, service[key], source_url, method + "." + key))
-                                    for variable in service.get("variables", []):
-                                        name = variable.get("short_name")
-                                        if not name: continue
-                                        scope = f"variable:{name}"
-                                        for key, field in (("short_name", "variables"), ("standard_name", "cf_standard_names"), ("units", "variable_units"), ("bbox", "bounding_box")):
-                                            if variable.get(key) is not None: claims.append(candidate(field, variable[key], source_url, method + ".variables." + key, scope=scope))
-                                        for coord in variable.get("coordinates", []):
-                                            axis = str(coord.get("axis") or "").lower()
-                                            if axis in {"z", "depth", "elevation"}:
-                                                for key, field in (("coordinate_id", "vertical_dimensions"), ("coordinate_unit", "vertical_units"), ("values", "vertical_coordinates"), ("step", "vertical_resolution")):
-                                                    if coord.get(key) is not None: claims.append(candidate(field, coord[key], source_url, method + ".coordinates." + key, scope=scope))
-                                            elif axis in {"x", "y", "latitude", "longitude"} and coord.get("step") is not None:
-                                                claims.append(candidate("spatial_resolution", coord["step"], source_url, method + ".coordinates.step", scope=scope))
-                                            elif axis in {"t", "time"} and coord.get("step") is not None:
-                                                claims.append(candidate("temporal_resolution", coord["step"], source_url, method + ".coordinates.step", scope=scope))
+                                claims.extend(extract_part(section, source_url))
                 return (claims, "ok") if found else ([], "identity_mismatch")
             except (Exception, SystemExit) as error:
                 response = getattr(error, "response", None)

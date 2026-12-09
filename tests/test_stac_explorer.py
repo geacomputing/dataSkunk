@@ -1,4 +1,5 @@
 from stac_explorer import ExplorerReport, METADATA_FIELDS, assess_metadata
+from dataskunk.explorer.harvesting.stac import diagnostic_url
 
 
 def test_assesses_cube_metadata() -> None:
@@ -56,3 +57,7 @@ def test_report_schema_accepts_serialised_assessment() -> None:
     )
 
     assert report.datasets[0].identifier == "minimal"
+
+
+def test_diagnostic_url_removes_sensitive_components() -> None:
+    assert diagnostic_url("https://user:secret@example.test/path?token=secret#fragment") == "https://example.test/path"

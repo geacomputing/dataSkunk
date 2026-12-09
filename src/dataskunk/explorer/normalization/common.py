@@ -6,6 +6,8 @@ from pathlib import Path
 
 from dataskunk.core.models.metadata import Axis, Claim, Dataset, MetadataStatus, Product, Provenance, Provider, Spatial, Temporal, Variable
 from dataskunk.explorer.enrichment.base import digest
+from dataskunk.explorer.normalization.classification import classify
+from dataskunk.explorer.normalization.science import resolution, unit_equivalence, vertical_kind
 
 
 def status(value):
@@ -34,10 +36,13 @@ def normalize(entry, doc, sources):
     axes = {}
     for name, value in dimensions.items():
         if not isinstance(value, dict): continue
-        axes[name] = Axis(name=name, kind=value.get("type"), axis=value.get("axis"), values=value.get("values"), extent=value.get("extent"), unit=value.get("unit"), step=value.get("step"), reference_system=value.get("reference_system"), provenance=Provenance(source=source_url, path=f"properties.cube:dimensions.{name}", checksum=sources.get(source_url, {}).get("sha256")), extensions={k:v for k,v in value.items() if k not in {"type", "axis", "values", "extent", "unit", "step", "reference_system"}})
+        axes[name] = Axis(name=name, kind=value.get("type"), axis=value.get("axis"), values=value.get("values"), extent=value.get("extent"), unit=value.get("unit"), step=value.get("step"), reference_system=value.get("reference_system"), standard_name=value.get("standard_name"), positive=value.get("positive"), provenance=Provenance(source=source_url, path=f"properties.cube:dimensions.{name}", checksum=sources.get(source_url, {}).get("sha256")), extensions={k:v for k,v in value.items() if k not in {"type", "axis", "values", "extent", "unit", "step", "reference_system", "standard_name", "positive"}})
     spatial_axes = [a for a in axes.values() if a.axis in {"x", "y"}]
     temporal_axes = [a for a in axes.values() if a.kind == "temporal" or a.axis == "t"]
     vertical_axes = [a for a in axes.values() if a.axis == "z"]
+    for axis in axes.values():
+        if axis.axis == "z": axis.vertical_interpretation = vertical_kind(axis)
+        if axis.step is not None: axis.normalized_step = resolution(axis.step, axis.unit, axis_step=True)
     variables = []
     cube = props.get("cube:variables") or doc.get("cube:variables") or {}
     for name, value in cube.items():
@@ -52,12 +57,15 @@ def normalize(entry, doc, sources):
         desc = [claim("name", value.get("name") or value.get("description"))] if value.get("name") or value.get("description") else []
         for c in entry["candidates"]:
             if c["scope"] != "variable:" + name: continue
-            claim_obj = next((x for x in claims.get(c["field"], []) if x.provenance.source == c["source_endpoint"] and x.provenance.path == c["extraction_method"]), None)
+            claim_obj = next((x for x in claims.get(c["field"], []) if x.provenance.source == c["source_endpoint"] and x.provenance.path == c["extraction_method"] and x.provenance.scope == c["scope"] and x.value == c["value"]), None)
             if claim_obj:
                 if c["field"] == "variable_units": units.append(claim_obj)
                 if c["field"] == "cf_standard_names": standard.append(claim_obj)
                 if c["field"] == "variable_descriptions": desc.append(claim_obj)
-        variables.append(Variable(identifier=name, identifier_provenance=[Provenance(source=source_url, path=f"properties.cube:variables.{name}", checksum=sources.get(source_url, {}).get("sha256"))], units=units, standard_names=standard, descriptions=desc, dimension_names=dims, spatial=Spatial(axes=[a for a in spatial_axes if a.name in dims]), temporal=Temporal(axes=[a for a in temporal_axes if a.name in dims]), vertical=[a for a in vertical_axes if a.name in dims], extensions=value))
+        validation = standard[0].semantic_validation if standard else {}
+        observed_unit = units[0].value if units and isinstance(units[0].value, str) else None
+        unit_check = unit_equivalence(observed_unit, validation.get("canonical_units"), modifier=validation.get("modifier"), cell_methods=value.get("cell_methods"))
+        variables.append(Variable(identifier=name, identifier_provenance=[Provenance(source=source_url, path=f"properties.cube:variables.{name}", checksum=sources.get(source_url, {}).get("sha256"))], units=units, standard_names=standard, descriptions=desc, dimension_names=dims, spatial=Spatial(axes=[a for a in spatial_axes if a.name in dims]), temporal=Temporal(axes=[a for a in temporal_axes if a.name in dims]), vertical=[a for a in vertical_axes if a.name in dims], unit_validation=unit_check, extensions=value))
     known = {v.identifier for v in variables}
     for c in claims.get("variables", []):
         if c.provenance.scope == "dataset" and isinstance(c.value, list):
@@ -68,4 +76,4 @@ def normalize(entry, doc, sources):
     product_claims = {key: [c for c in value if c.provenance.scope == "product"] for key,value in claims.items() if any(c.provenance.scope == "product" for c in value)}
     def dataset_claims(field):
         return [c for c in claims.get(field, []) if c.provenance.scope == "dataset"]
-    return Dataset(identifier=entry["identifier"], provider=Provider(identifier=entry["provider"]), product=Product(identifier=product_id, claims=product_claims) if product_id or product_claims else None, versions=dataset_claims("version"), variables=variables, spatial=Spatial(bounding_boxes=dataset_claims("bounding_box"), geometries=dataset_claims("geometry"), crs=dataset_claims("crs"), resolutions=dataset_claims("spatial_resolution"), grid_types=dataset_claims("grid_type"), axes=spatial_axes), temporal=Temporal(extents=dataset_claims("temporal_extent"), resolutions=dataset_claims("temporal_resolution"), axes=temporal_axes), vertical=vertical_axes, access_methods=dataset_claims("access_methods"), request_constraints=dataset_claims("request_constraints"), claims=claims, extensions={"source_url": source_url, "stac_type": doc.get("type"), "provider_properties": props, "stac_extensions": doc.get("stac_extensions", [])})
+    return Dataset(identifier=entry["identifier"], provider=Provider(identifier=entry["provider"]), product=Product(identifier=product_id, claims=product_claims) if product_id or product_claims else None, versions=dataset_claims("version"), variables=variables, spatial=Spatial(bounding_boxes=dataset_claims("bounding_box"), geometries=dataset_claims("geometry"), crs=dataset_claims("crs"), resolutions=dataset_claims("spatial_resolution"), grid_types=dataset_claims("grid_type"), axes=spatial_axes), temporal=Temporal(extents=dataset_claims("temporal_extent"), resolutions=dataset_claims("temporal_resolution"), axes=temporal_axes), vertical=vertical_axes, access_methods=dataset_claims("access_methods"), request_constraints=dataset_claims("request_constraints"), classifications=classify(doc), claims=claims, extensions={"source_url": source_url, "stac_type": doc.get("type"), "provider_properties": props, "stac_extensions": doc.get("stac_extensions", [])})

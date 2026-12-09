@@ -31,6 +31,10 @@ class MetadataCache:
         self.errors = []
 
     def read(self, url: str, *, fetch: bool = False) -> bytes | None:
+        parsed_url = urlparse(url)
+        if parsed_url.username or parsed_url.password or parsed_url.query or parsed_url.fragment:
+            self.errors.append({"url": "[redacted URL]", "error": "URLs containing userinfo, query strings or fragments are not cached or fetched"})
+            return None
         key = digest(url.encode())
         target = self.path / (key + ".json")
         if target.exists():

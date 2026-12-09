@@ -14,6 +14,18 @@ class Availability(str, Enum):
     CONFIRMED_UNAVAILABLE = "confirmed_unavailable"
 
 
+class CatalogueStatus(str, Enum):
+    UNKNOWN = "unknown"
+    LISTED = "listed"
+    NOT_LISTED = "not_listed"
+
+
+class ServiceMetadataStatus(str, Enum):
+    UNKNOWN = "unknown"
+    PUBLISHED = "published"
+    NOT_PUBLISHED_IN_RESPONSE = "not_published_in_response"
+
+
 class MetadataStatus(str, Enum):
     VALID = "valid"
     INVALID = "invalid"
@@ -66,6 +78,10 @@ class Axis(BaseModel):
     unit: str | None = None
     step: Any = None
     reference_system: Any = None
+    standard_name: str | None = None
+    positive: str | None = None
+    vertical_interpretation: dict[str, Any] = Field(default_factory=dict)
+    normalized_step: dict[str, Any] = Field(default_factory=dict)
     provenance: Provenance = Field(default_factory=Provenance)
     extensions: dict[str, Any] = Field(default_factory=dict)
 
@@ -94,6 +110,9 @@ class Variable(BaseModel):
     spatial: Spatial = Field(default_factory=Spatial)
     temporal: Temporal = Field(default_factory=Temporal)
     vertical: list[Axis] = Field(default_factory=list)
+    availability: Availability = Availability.UNKNOWN
+    availability_evidence: list[Claim] = Field(default_factory=list)
+    unit_validation: dict[str, Any] = Field(default_factory=dict)
     dimension_names: list[str] = Field(default_factory=list)
     extensions: dict[str, Any] = Field(default_factory=dict)
 
@@ -112,5 +131,13 @@ class Dataset(BaseModel):
     request_constraints: list[Claim] = Field(default_factory=list)
     availability: Availability = Availability.UNKNOWN
     availability_evidence: list[Claim] = Field(default_factory=list)
+    catalogue_status: CatalogueStatus = CatalogueStatus.UNKNOWN
+    catalogue_status_evidence: list[Claim] = Field(default_factory=list)
+    declared_retirement: str | None = None
+    service_metadata_status: ServiceMetadataStatus = ServiceMetadataStatus.UNKNOWN
+    service_availability: Availability = Availability.UNKNOWN
+    service_metadata_evidence: list[Claim] = Field(default_factory=list)
+    successor_candidates: list[dict[str, Any]] = Field(default_factory=list)
+    classifications: list[dict[str, str]] = Field(default_factory=list)
     claims: dict[str, list[Claim]] = Field(default_factory=dict)
     extensions: dict[str, Any] = Field(default_factory=dict)

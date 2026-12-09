@@ -77,6 +77,21 @@ PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.providers.api
 
 The first command checks connections; the second processes the fixed STAC-discovered 30-dataset inventory. The ECMWF datastore client is the default; `--client cdsapi` selects its modern `cdsapi` wrapper. `--offline` replays cached metadata for the same credentials, without validating them online; `--cache-ttl-hours 0` refreshes successful results. Metadata cache files are private, account-separated, and sanitized; the cache contains no credentials. See `reports/provider_api/provider_api_report.md` for the three-stage comparison and known API limitations. Missing credentials leave the authenticated stage unassessed. Marine's `describe` catalogue is public; credential checking is a separate operation. Neither operation downloads scientific data.
 
+Native credential files are also supported at `credentials/cds/.cdsapirc`, `credentials/ads/.cdsapirc`, and `credentials/cmems/.copernicusmarine-credentials`; the Marine file uses the official Toolbox format. Keep each file at mode `600`.
+
+To compare the original inventory with live STAC listing, resume the metadata-only full harvest, normalize it, and produce the technical report:
+
+```bash
+PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.harvesting.catalogue_inventory
+PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.harvesting.catalogue_harvest
+PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.normalization.catalogue
+PYTHONPATH=src conda run -n dataskunk python -m dataskunk.explorer.harvesting.technical_report
+```
+
+The full harvest uses separate provider workers and resumable, checksummed checkpoints. Marine's catalogue-wide results use the official Toolbox parser on cached STAC documents; this is not a live authenticated dataset query. See `reports/catalogue_harvest/technical_report.md` for the exact coverage and limitations.
+
+Explorer Core query, scientific validation and synchronization documentation is in `docs/explorer_core.md`. The local snapshot store and generated reports are intentionally Git-ignored.
+
 ## Architecture
 
 `src/dataskunk/core` is reserved for shared foundations. `src/dataskunk/explorer` contains independent provider extraction, harvesting, audit and normalization boundaries. Downloader and Web are future independent branches that will depend on core; they are not implemented yet. Root scripts are compatibility entry points. Configuration belongs in `config/`, documentation in `docs/`, local cached metadata in `.cache/`, and generated results in `reports/`. The frontend's JavaScript dependencies will be managed separately.

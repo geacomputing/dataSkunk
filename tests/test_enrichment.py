@@ -27,6 +27,14 @@ def test_offline_cache_replay_and_checksum(tmp_path, monkeypatch):
         cache.read(url)
 
 
+def test_metadata_cache_does_not_log_or_fetch_signed_urls(tmp_path, monkeypatch):
+    import httpx
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: pytest.fail("signed URL was fetched"))
+    cache = MetadataCache(tmp_path / "enrichment", tmp_path / "stac")
+    assert cache.read("https://example.test/metadata?token=private-value", fetch=True) is None
+    assert "private-value" not in str(cache.errors)
+
+
 def test_grouped_form_variables_keep_source_and_request_scope():
     class Cache:
         def json(self, url, fetch=False):

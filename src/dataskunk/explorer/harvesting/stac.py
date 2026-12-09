@@ -10,12 +10,13 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import time
 from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 import typer
@@ -27,6 +28,17 @@ from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_attempt,
 
 APP_NAME = "Data Skunk STAC explorer"
 USER_AGENT = "data-skunk-stac-explorer/0.1 (+metadata-only)"
+
+
+def diagnostic_url(url: str) -> str:
+    """Keep userinfo, query strings and fragments out of diagnostics."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+        if parts.port: host += f":{parts.port}"
+        return urlunsplit((parts.scheme, host, parts.path, "", ""))
+    except ValueError:
+        return "[redacted URL]"
 METADATA_FIELDS = (
     "identifier",
     "title",
@@ -169,11 +181,15 @@ class JsonHarvester:
         concurrency: int,
         timeout_seconds: float,
         retries: int,
+        request_interval: float = 0.0,
     ) -> None:
         self.cache = cache
         self.semaphore = asyncio.Semaphore(concurrency)
         self.timeout = httpx.Timeout(timeout_seconds, connect=min(timeout_seconds, 10.0))
         self.retries = retries
+        self.request_interval = request_interval
+        self._rate_lock = asyncio.Lock()
+        self._next_request = 0.0
         self.client = httpx.AsyncClient(
             follow_redirects=True,
             headers={"Accept": "application/json", "User-Agent": USER_AGENT},
@@ -199,6 +215,11 @@ class JsonHarvester:
                 reraise=True,
             ):
                 with attempt:
+                    async with self._rate_lock:
+                        delay = self._next_request - time.monotonic()
+                        if delay > 0:
+                            await asyncio.sleep(delay)
+                        self._next_request = time.monotonic() + self.request_interval
                     response = await self.client.get(url)
                     if response.status_code in {408, 425, 429, 500, 502, 503, 504}:
                         raise RetryableResponseError(f"{response.status_code} from {url}")
@@ -215,7 +236,7 @@ class JsonHarvester:
             try:
                 return url, await self.get_json(url), None
             except Exception as error:  # Keep scanning after one catalogue record fails.
-                return url, None, f"{url}: {type(error).__name__}: {error}"
+                return url, None, f"{diagnostic_url(url)}: {type(error).__name__}"
 
         return list(await asyncio.gather(*(one(url) for url in urls)))
 
@@ -496,10 +517,10 @@ async def crawl_stac_api(
         try:
             page = await harvester.get_json(url)
         except Exception as error:
-            errors.append(f"{url}: {type(error).__name__}: {error}")
+            errors.append(f"{diagnostic_url(url)}: {type(error).__name__}")
             break
         if not isinstance(page, dict) or not isinstance(page.get("collections"), list):
-            errors.append(f"{url}: response is not a STAC API collections document")
+            errors.append(f"{diagnostic_url(url)}: response is not a STAC API collections document")
             break
         verified = True
         for collection in page["collections"]:
@@ -523,7 +544,7 @@ async def crawl_stac_api(
         if isinstance(payload, dict):
             documents.append((source_url, payload))
         else:
-            errors.append(error or f"{source_url}: collection document was not an object")
+            errors.append(error or f"{diagnostic_url(source_url)}: collection document was not an object")
             documents.append((source_url, deduplicated[source_url]))
     return documents, verified, errors
 
@@ -537,7 +558,7 @@ async def crawl_static_stac(
     try:
         root = await harvester.get_json(endpoint.url)
     except Exception as error:
-        return [], False, [f"{endpoint.url}: {type(error).__name__}: {error}"]
+        return [], False, [f"{diagnostic_url(endpoint.url)}: {type(error).__name__}"]
     if not isinstance(root, dict) or root.get("type") not in {"Catalog", "Collection"}:
         return [], False, [f"{endpoint.url}: response is not a static STAC catalog"]
 
@@ -552,7 +573,7 @@ async def crawl_static_stac(
         visited.update(batch)
         for source_url, payload, error in await harvester.get_many(batch):
             if not isinstance(payload, dict):
-                errors.append(error or f"{source_url}: catalog node was not an object")
+                errors.append(error or f"{diagnostic_url(source_url)}: catalog node was not an object")
                 continue
             node_type = payload.get("type")
             if node_type == "Collection":
@@ -576,7 +597,7 @@ async def crawl_static_stac(
             payload.setdefault("collection", unique_targets[source_url])
             documents.append((source_url, payload))
         else:
-            errors.append(error or f"{source_url}: dataset metadata was not an object")
+            errors.append(error or f"{diagnostic_url(source_url)}: dataset metadata was not an object")
     return documents, True, errors
 
 

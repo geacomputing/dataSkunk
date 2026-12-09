@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from pydantic import ValidationError
 
-from dataskunk.core.models.metadata import Availability, Claim, Dataset, MetadataStatus, Provider
+from dataskunk.core.models.metadata import Availability, CatalogueStatus, Claim, Dataset, MetadataStatus, Provider
 from dataskunk.explorer.audit.engine import COMMON
 from dataskunk.explorer.enrichment.base import digest
 from dataskunk.explorer.enrichment.pilot import run
@@ -14,6 +14,8 @@ from dataskunk.explorer.normalization.common import normalize
 def test_unknown_availability_and_valid_claim_invariants():
     dataset = Dataset(identifier="x", provider=Provider(identifier="example"))
     assert dataset.availability == Availability.UNKNOWN
+    assert dataset.service_availability == Availability.UNKNOWN
+    assert dataset.catalogue_status == CatalogueStatus.UNKNOWN
     assert Availability.CONFIRMED_UNAVAILABLE != Availability.UNKNOWN
     with pytest.raises(ValidationError):
         Claim(status=MetadataStatus.VALID)
@@ -29,6 +31,18 @@ def test_variable_dimensions_are_specific_and_product_claims_not_promoted():
     assert result.product.claims["grid_type"][0].value == "regular"
     assert not result.variables[0].vertical
     assert result.variables[1].vertical[0].values == [0, 10]
+    assert result.variables[1].availability == Availability.UNKNOWN
+
+
+def test_variable_scoped_claims_do_not_leak_between_variables():
+    url = "https://example.test/item"
+    doc = {"properties": {"cube:variables": {"temperature": {"dimensions": []}, "velocity": {"dimensions": []}}}}
+    def candidate(scope, unit):
+        return {"field": "variable_units", "value": unit, "source_endpoint": url, "extraction_method": "service.variables.units", "retrieval_timestamp": None, "value_origin": "explicit", "scope": scope, "validation_status": "explicit_valid", "validation_detail": "", "conflict": False}
+    entry = {"identifier": "d", "provider": "cmems", "source_url": url, "baseline": {}, "candidates": [candidate("variable:temperature", "K"), candidate("variable:velocity", "m s-1")]}
+    model = normalize(entry, doc, {url: {"sha256": "abc"}})
+    assert [c.value for c in model.variables[0].units] == ["K"]
+    assert [c.value for c in model.variables[1].units] == ["m s-1"]
 
 
 def test_offline_pilot_integration_with_30_cached_records(tmp_path, monkeypatch):

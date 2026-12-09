@@ -1,4 +1,5 @@
 import json
+import base64
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,6 +11,7 @@ from dataskunk.explorer.providers import api_pilot, ecmwf_api
 from dataskunk.explorer.providers.api_base import ApiCache, RateLimiter, scrub
 from dataskunk.explorer.providers.cmems_api import MarineAdapter
 from dataskunk.explorer.providers.credentials import Credentials, load
+from dataskunk.explorer.providers.diagnostics import credential_file_status
 
 
 def test_credentials_private_file_and_redacted_repr(tmp_path, monkeypatch):
@@ -26,6 +28,39 @@ def test_credentials_private_file_and_redacted_repr(tmp_path, monkeypatch):
     creds = load("cds", path)
     assert secret not in repr(creds)
     assert creds.key == secret
+
+
+def test_native_provider_credential_formats(tmp_path, monkeypatch):
+    for name in ("CDSAPI_KEY", "DATA_SKUNK_CDS_KEY", "DATA_SKUNK_ADS_KEY", "DATA_SKUNK_CMEMS_USERNAME", "DATA_SKUNK_CMEMS_PASSWORD", "COPERNICUSMARINE_SERVICE_USERNAME", "COPERNICUSMARINE_SERVICE_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
+    source = tmp_path / ".cdsapirc"
+    source.write_text("url: https://example.test/api\nkey: private-key\n")
+    source.chmod(0o600)
+    assert load("cds", source).key == "private-key"
+    assert load("ads", source).key == "private-key"
+    marine = tmp_path / ".copernicusmarine-credentials"
+    marine.write_bytes(base64.b64encode(b"[credentials]\nusername=marine-user\npassword=marine-password\n"))
+    marine.chmod(0o600)
+    creds = load("cmems", marine)
+    assert creds.username == "marine-user"
+    assert creds.password == "marine-password"
+
+
+def test_credential_diagnostic_never_reads_or_reports_content(tmp_path, monkeypatch):
+    path = tmp_path / "private"
+    path.write_text("secret-value")
+    path.chmod(0o600)
+    monkeypatch.setattr(Path, "read_text", lambda *a, **k: pytest.fail("diagnostic read secret"))
+    assert credential_file_status("cds", path) == {"provider": "cds", "file": "regular", "private": True}
+    assert "secret-value" not in str(credential_file_status("cds", path))
+
+
+def test_credential_symlink_rejected(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATA_SKUNK_CDS_KEY", raising=False)
+    monkeypatch.delenv("CDSAPI_KEY", raising=False)
+    target = tmp_path / "real"; target.write_text('{"key":"secret"}'); target.chmod(0o600)
+    link = tmp_path / "link"; link.symlink_to(target)
+    with pytest.raises(ValueError): load("cds", link)
 
 
 def test_cache_redacts_secrets_and_is_account_scoped(tmp_path):
@@ -71,6 +106,25 @@ def test_marine_uses_official_credential_check_without_writing(monkeypatch):
     adapter = MarineAdapter(Credentials(username="user", password="password"), RateLimiter(0))
     assert adapter.connect() == "authenticated"
     assert captured["check_credentials_valid"] is True
+
+
+def test_missing_form_or_constraints_preserve_collection_metadata(monkeypatch):
+    import requests
+    response = requests.Response(); response.status_code = 404
+    class Collection:
+        json = {"id": "example", "extent": {"spatial": {"bbox": [[0, 0, 1, 1]]}}, "links": []}
+        @property
+        def form(self): raise requests.HTTPError(response=response)
+        @property
+        def constraints(self): raise requests.HTTPError(response=response)
+    class Client:
+        def get_collection(self, name): return Collection()
+    adapter = ecmwf_api.ECMWFAdapter("cds", Credentials(key="secret"), RateLimiter(0))
+    adapter._client = Client()
+    claims, status = adapter.harvest("example")
+    assert status == "ok_partial"
+    assert any(claim["field"] == "bounding_box" for claim in claims)
+    assert not any(claim["field"] == "request_constraints" for claim in claims)
 
 
 def test_pilot_marks_missing_credentials_unassessed(tmp_path, monkeypatch):

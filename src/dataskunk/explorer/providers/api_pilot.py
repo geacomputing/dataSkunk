@@ -56,7 +56,7 @@ def run(manifest_path, enrichment_path, fields_path, output, cache_path, *, offl
             status = "not_assessed"
             claims = []
             if result:
-                claims, status = result["claims"], "cached_metadata" if offline else "ok"
+                claims, status = result["claims"], "cached_metadata" if offline else result.get("status", "ok")
             elif not check_only and adapter and auth_status == "authenticated":
                 if provider == "cmems":
                     # Product and version are read from the STAC item and Toolbox parser.
@@ -64,8 +64,8 @@ def run(manifest_path, enrichment_path, fields_path, output, cache_path, *, offl
                     raw_claims, status = adapter.harvest(identifier, product, entry["source_url"])
                 else:
                     raw_claims, status = adapter.harvest(identifier)
-                if status == "ok":
-                    result = cache.put(provider, identifier, raw_claims, secrets)
+                if status in {"ok", "ok_partial"}:
+                    result = cache.put(provider, identifier, raw_claims, secrets, metadata_status=status)
                     claims = result["claims"]
             if result:
                 for claim in claims:
@@ -89,7 +89,7 @@ def run(manifest_path, enrichment_path, fields_path, output, cache_path, *, offl
     for record in records:
         subset = fields[(fields.provider == record["provider"]) & (fields.dataset_id == record["dataset_id"])]
         if subset.empty: raise ValueError("Existing field audit is missing a pilot dataset")
-        assessed = record["api_status"] in {"ok", "cached_metadata"}
+        assessed = record["api_status"] in {"ok", "ok_partial", "cached_metadata"}
         for row in subset.to_dict("records"):
             candidates = [c for c in record["claims"] if c["field"] == row["field"] and c["scope"] == "dataset" and c["validation_status"] == "explicit_valid" and not c.get("conflict")]
             rows.append({"provider": record["provider"], "dataset_id": record["dataset_id"], "field": row["field"], "priority": row["priority"], "comparable": row["comparable"], "stac_present": row["before_present"], "existing_enrichment_present": row["after_present"], "api_enrichment_present": bool(row["after_present"] or candidates) if assessed else None, "api_status": record["api_status"]})
@@ -99,7 +99,7 @@ def run(manifest_path, enrichment_path, fields_path, output, cache_path, *, offl
     for provider, group in frame.groupby("provider"):
         eligible = group[group.comparable]
         assessed = eligible[eligible.api_enrichment_present.notna()]
-        summaries[provider] = {"datasets": len(selection[provider]), "stac_only_percent": round(100 * eligible.stac_present.sum() / len(eligible), 2) if len(eligible) else None, "existing_enrichment_percent": round(100 * eligible.existing_enrichment_present.sum() / len(eligible), 2) if len(eligible) else None, "api_enrichment_percent": round(100 * assessed.api_enrichment_present.astype(bool).sum() / len(assessed), 2) if len(assessed) else None, "api_assessed_datasets": len({r["dataset_id"] for r in records if r["provider"] == provider and r["api_status"] in {"ok", "cached_metadata"}}), "remaining_gaps_stac": {k: int(v) for k, v in eligible[~eligible.stac_present].field.value_counts().items()}, "remaining_gaps_existing": {k: int(v) for k, v in eligible[~eligible.existing_enrichment_present].field.value_counts().items()}, "remaining_gaps_api": {k: int(v) for k, v in assessed[~assessed.api_enrichment_present.astype(bool)].field.value_counts().items()} if len(assessed) else None}
+        summaries[provider] = {"datasets": len(selection[provider]), "stac_only_percent": round(100 * eligible.stac_present.sum() / len(eligible), 2) if len(eligible) else None, "existing_enrichment_percent": round(100 * eligible.existing_enrichment_present.sum() / len(eligible), 2) if len(eligible) else None, "api_enrichment_percent": round(100 * assessed.api_enrichment_present.astype(bool).sum() / len(assessed), 2) if len(assessed) else None, "api_assessed_datasets": len({r["dataset_id"] for r in records if r["provider"] == provider and r["api_status"] in {"ok", "ok_partial", "cached_metadata"}}), "remaining_gaps_stac": {k: int(v) for k, v in eligible[~eligible.stac_present].field.value_counts().items()}, "remaining_gaps_existing": {k: int(v) for k, v in eligible[~eligible.existing_enrichment_present].field.value_counts().items()}, "remaining_gaps_api": {k: int(v) for k, v in assessed[~assessed.api_enrichment_present.astype(bool)].field.value_counts().items()} if len(assessed) else None}
     result = {"executed_at_utc": now(), "mode": "offline" if offline else "online", "manifest_sha256": digest(manifest_raw), "existing_enrichment_sha256": digest(enriched_raw), "provider_status": provider_status, "summaries": summaries, "datasets": records}
     (output / "provider_api_results.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     lines = ["# Official provider API pilot", "", "| Provider | STAC | Existing enrichment | API stage | Assessed datasets | Authentication |", "|---|---:|---:|---:|---:|---|"]

@@ -55,7 +55,16 @@ class ECMWFAdapter:
             try:
                 with quiet_client():
                     collection = self._client.get_collection(dataset)
-                    document, form, constraints = collection.json, collection.form, collection.constraints
+                    document = collection.json
+                    partial = False
+                    try: form = collection.form
+                    except requests.HTTPError as error:
+                        if getattr(error.response, "status_code", None) != 404: raise
+                        form = None; partial = True
+                    try: constraints = collection.constraints
+                    except requests.HTTPError as error:
+                        if getattr(error.response, "status_code", None) != 404: raise
+                        constraints = None; partial = True
                 if not isinstance(document, dict) or document.get("id") != dataset: return [], "identity_mismatch"
                 source = f"{URLS[self.provider]}/catalogue/v1/collections/{dataset}"
                 extracted = extract(self.provider, document, form)
@@ -76,7 +85,7 @@ class ECMWFAdapter:
                         result.append(candidate("vertical_coordinates", {name: details["values"]}, source + "/form.json", f"ecmwf client: form[{index}].details.values", scope="request_options"))
                 if isinstance(constraints, (dict, list)) and constraints:
                     result.append(candidate("request_constraints", constraints, source + "/constraints.json", "ecmwf client: collection.constraints"))
-                return result, "ok"
+                return result, "ok_partial" if partial else "ok"
             except Exception as error:
                 code = getattr(getattr(error, "response", None), "status_code", None)
                 if code in {401, 403}: return [], "authentication_failed"

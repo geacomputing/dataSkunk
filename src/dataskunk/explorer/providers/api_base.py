@@ -111,12 +111,12 @@ class ApiCache:
             return data
         except (OSError, ValueError, KeyError, TypeError): return None
 
-    def put(self, provider, dataset, claims, secrets):
+    def put(self, provider, dataset, claims, secrets, metadata_status="ok"):
         cleaned = scrub(claims, secret_variants(secrets))
         for claim in cleaned:
             if contains_redaction(claim.get("value")):
                 claim["validation_status"] = "undetermined"
-        record = {"provider": provider, "dataset_id": dataset, "retrieved_at": now(), "claims": cleaned, "sha256": digest(json.dumps(cleaned, sort_keys=True, ensure_ascii=False).encode())}
+        record = {"provider": provider, "dataset_id": dataset, "retrieved_at": now(), "status": metadata_status, "claims": cleaned, "sha256": digest(json.dumps(cleaned, sort_keys=True, ensure_ascii=False).encode())}
         self.path.mkdir(parents=True, exist_ok=True, mode=0o700)
         target = self.path_for(provider, dataset)
         fd, temporary = tempfile.mkstemp(prefix=".metadata-", dir=self.path)
