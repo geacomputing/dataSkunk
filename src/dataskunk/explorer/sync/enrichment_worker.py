@@ -48,6 +48,7 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
             if sum(counts.values()) >= limit: break
             limiter = RateLimiter(interval)
             adapter = None
+            attempted = set()
             try:
                 try: credentials = load(provider)
                 except ValueError: credentials = None
@@ -55,8 +56,9 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
                 variants = secret_variants(secrets)
                 cache = ApiCache(api_cache, ttl_seconds=ttl_seconds, secrets=secrets) if credentials else None
                 while sum(counts.values()) < limit:
-                    task = store.claim_enrichment(owner, lease_seconds=600, provider=provider)
+                    task = store.claim_enrichment(owner, lease_seconds=600, provider=provider, exclude_ids=attempted)
                     if not task: break
+                    attempted.add(task["dataset_id"])
                     failure = None
                     try:
                         if not credentials:
@@ -84,7 +86,7 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
                             if contains_redaction(document): failure = "metadata_error"
                         record = cache.get(provider, task["dataset_id"], offline=offline) if not failure else None
                         if not failure and not record and offline:
-                            failure = "metadata_unavailable"
+                            failure = "offline_cache_miss"
                         if not failure and not record:
                             if adapter is None:
                                 adapter = {"cds": CDSAdapter, "ads": ADSAdapter, "cmems": MarineAdapter}[provider](credentials, limiter)
@@ -119,8 +121,10 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
                     if failure:
                         store.release_enrichment(task, failure)
                         counts[failure] += 1
-                        # Leave failures pending; avoid retry loops in this run.
-                        break
+                        # Dataset-specific failures remain pending but do not
+                        # prevent independent work. Authentication failures
+                        # block this provider for the current run.
+                        if failure in {"credentials_unavailable", "authentication_failed", "connection_error"}: break
             finally:
                 request_counts[provider] = limiter.requests
                 if adapter and hasattr(adapter, "close"): adapter.close()

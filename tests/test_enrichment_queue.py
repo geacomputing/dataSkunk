@@ -89,3 +89,30 @@ def test_worker_failure_remains_pending_and_changed_source_is_not_acknowledged(t
     source.write_text(json.dumps(document))
     result = drain(path, inventory, stac, tmp_path / "api", tmp_path / "cf", providers=("cds",), limit=1, interval=0)
     assert result["counts"] == {"source_changed": 1} and result["pending"] == 1
+
+
+def test_worker_continues_after_dataset_specific_failure(tmp_path, monkeypatch):
+    import dataskunk.explorer.sync.enrichment_worker as worker
+    first, inventory_path, stac, source, first_normalized = setup_item(tmp_path)
+    fixtures = (json.loads(line) for line in Path("tests/fixtures/reference60_stac.jsonl").open())
+    second = next(row for row in fixtures if row["provider"] == "cds" and row["dataset_id"] != first["dataset_id"])
+    inventory = json.loads(inventory_path.read_text())
+    inventory["providers"]["cds"]["current"].append({"identifier": second["dataset_id"], "source_url": second["source_url"]})
+    inventory_path.write_text(json.dumps(inventory))
+    (stac / (digest(second["source_url"].encode()) + ".json")).write_text(json.dumps(second["document"]))
+    second_normalized = normalize_discovered("cds", second["dataset_id"], second["source_url"], second["document"], inventory_path=inventory_path, inventory_hash=digest(inventory_path.read_bytes()), inventory_timestamp=inventory["generated_at"])
+    path = tmp_path / "state.sqlite3"
+    store = SnapshotStore(path); store.ingest([first_normalized, second_normalized], {"cds": True}); store.close()
+    identifiers = sorted([first["dataset_id"], second["dataset_id"]])
+    class Adapter:
+        def __init__(self, credentials, limiter): pass
+        def connect(self): return "authenticated"
+        def harvest(self, dataset):
+            if dataset == identifiers[0]: return [], "metadata_error"
+            return [candidate("temporal_resolution", "PT1H", "https://example.test/metadata", "test form")], "ok"
+        def close(self): pass
+    monkeypatch.setattr(worker, "load", lambda provider: Credentials(key="synthetic"))
+    monkeypatch.setattr(worker, "CDSAdapter", Adapter)
+    result = drain(path, inventory_path, stac, tmp_path / "api", tmp_path / "cf", providers=("cds",), limit=2, interval=0)
+    assert result["counts"] == {"metadata_error": 1, "completed": 1}
+    assert result["pending"] == 1

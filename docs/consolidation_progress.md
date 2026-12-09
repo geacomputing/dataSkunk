@@ -17,7 +17,7 @@ Scientific data downloads, PostgreSQL, NCAR, downloader and web work are out of 
 2. Query correctness: variable-bound evaluation, conflict handling and timezone uncertainty are implemented; independent coverage is partial and non-Gregorian calendars remain open.
 3. Independent reference benchmark: 60 portable datasets including all ADS; source assertions cover 39 datasets, with 20 Marine multidimensional cases and two CF aliases. The full cross-provider ground-truth matrix remains open.
 4. Targeted enrichment: Celsius and variable provenance corrections were applied, all 2,024 records were re-normalized and scientific audits rerun; remaining provider-specific gaps need targeted investigation.
-5. Incremental synchronization: durable leased queue, new STAC ingestion, lifecycle transitions and provider enrichment worker are implemented. The worker stores prior and new candidates side by side; reconciliation and publication into search remain open.
+5. Incremental synchronization: durable leased queue, new STAC ingestion, lifecycle transitions, provider enrichment and a checksummed reconciled discovery view are implemented. Full-catalogue validation and storage reduction remain open.
 6. Reproducibility/performance: sanitized source fixtures, Linux SHA-256 lock and checksum-verified projection exist; the 21-sample local warm p95 is 1.601 s. Cross-platform locks, a clean installation, broader benchmarks and snapshot storage improvements remain open.
 
 ## Resume procedure
@@ -112,3 +112,9 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - A leased worker verifies the source snapshot, retrieves or replays cached provider claims, preserves conflict details, and atomically stores both the previous normalized record and a new STAC-plus-provider candidate before acknowledging a task. Failures are recorded as fixed categories and remain pending. Original API response checksums are unavailable; sanitized extracted-claim hashes are recorded separately instead of assigning the STAC checksum to API claims.
 - Live verification on one dataset per provider completed 3/3 with seven metadata requests per provider. Offline replay completed 3/3 with zero requests and identical candidate and prior normalized records; the replay took 0.666 s, used a 2,726,569-byte API cache and a 19,542,016-byte local store. One ADS conflict was retained. A six-file real-credential variant scan found zero hits.
 - Full offline suite: 84 passed. The previous and new records are deliberately not silently merged; authoritative cross-source reconciliation and publishing to the query projection remain open, as does duplicate-storage reduction.
+
+## Reconciled discovery publication
+
+- Added a loss-aware reconciler that preserves previous and candidate claims and provider extensions, marks unresolved differences, retains conflicting availability as unknown, and publishes a deterministic checksummed view. A changed normalized record is requeued; stale results are not applied. Cache misses during offline runs remain pending and do not imply data unavailability.
+- Published the three-provider worker sample: all three results applied, no stale results; two ADS temporal differences and one Marine temporal-resolution difference remain explicitly unresolved. A projection of the merged view matched complete results for all seven benchmark queries. The source snapshots and candidate records remain available.
+- The full-catalogue view and loss-aware merge need broader independent review; API response bytes remain unavailable, and the worker stores prior and candidate records separately, increasing storage. Full suite: 90 passed.

@@ -131,7 +131,10 @@ class SnapshotStore:
                 self.db.executemany("INSERT OR IGNORE INTO objects VALUES (?,?)", objects.items())
                 self.db.executemany("INSERT INTO snapshot_records VALUES (?,?,?,?,?,?)", [(snapshot_id, p, i, h, semantic, int(seen)) for (p, i), (h, semantic, seen, _) in current.items()])
                 self.db.executemany("INSERT INTO changes VALUES (?,?,?,?,?,?)", [(snapshot_id, *change) for change in changes])
-                queue = {(provider, identifier) for provider, identifier, kind, _, _ in changes if kind in {"added", "relisted", "source_modified", "modified_unknown_source"}}
+                # Model-only modifications also need a fresh reconciliation of
+                # cached provider claims; otherwise an old completed result
+                # could overwrite the newer normalized record.
+                queue = {(provider, identifier) for provider, identifier, kind, _, _ in changes if kind in {"added", "modified", "relisted", "source_modified", "modified_unknown_source"}}
                 self.db.executemany("""INSERT INTO enrichment_queue(provider,dataset_id,snapshot_id) VALUES (?,?,?)
                     ON CONFLICT(provider,dataset_id) DO UPDATE SET snapshot_id=excluded.snapshot_id,
                     revision=enrichment_queue.revision+1, state='pending', owner=NULL, lease_until=NULL, lease_token=NULL""",
@@ -151,7 +154,7 @@ class SnapshotStore:
         rows = self.db.execute("SELECT provider,dataset_id,revision,state FROM enrichment_queue WHERE state IN ('pending','leased') ORDER BY provider,dataset_id")
         return [{"provider": p, "dataset_id": i, "revision": r, "state": state} for p, i, r, state in rows]
 
-    def claim_enrichment(self, owner, lease_seconds=300, *, now=None, provider=None):
+    def claim_enrichment(self, owner, lease_seconds=300, *, now=None, provider=None, exclude_ids=()):
         """Atomically lease one task; expired leases are automatically recoverable."""
         import secrets
         import time
@@ -159,7 +162,7 @@ class SnapshotStore:
         now = time.time() if now is None else now
         try:
             self.db.execute("BEGIN IMMEDIATE")
-            row = self.db.execute("SELECT provider,dataset_id,revision,snapshot_id FROM enrichment_queue WHERE (state='pending' OR (state='leased' AND lease_until <= ?)) AND (? IS NULL OR provider=?) ORDER BY provider,dataset_id LIMIT 1", (now, provider, provider)).fetchone()
+            row = self.db.execute("SELECT provider,dataset_id,revision,snapshot_id FROM enrichment_queue WHERE (state='pending' OR (state='leased' AND lease_until <= ?)) AND (? IS NULL OR provider=?) AND dataset_id NOT IN (SELECT value FROM json_each(?)) ORDER BY provider,dataset_id LIMIT 1", (now, provider, provider, json.dumps(sorted(set(exclude_ids))))).fetchone()
             if row:
                 token = secrets.token_hex(16)
                 self.db.execute("UPDATE enrichment_queue SET state='leased',owner=?,lease_until=?,lease_token=? WHERE provider=? AND dataset_id=?", (owner, now + lease_seconds, token, row[0], row[1]))
@@ -187,7 +190,7 @@ class SnapshotStore:
 
     def release_enrichment(self, task, status):
         """Return a failed task to the queue without exposing exception text."""
-        allowed = {"credentials_unavailable", "authentication_failed", "connection_error", "source_unavailable", "source_changed", "metadata_unavailable", "metadata_error", "normalization_error", "worker_error"}
+        allowed = {"credentials_unavailable", "authentication_failed", "connection_error", "source_unavailable", "source_changed", "offline_cache_miss", "metadata_unavailable", "metadata_error", "normalization_error", "worker_error"}
         if status not in allowed: raise ValueError("Unsupported enrichment failure status")
         with self.db:
             cursor = self.db.execute("UPDATE enrichment_queue SET state='pending',owner=NULL,lease_until=NULL,lease_token=NULL WHERE provider=? AND dataset_id=? AND revision=? AND owner=? AND lease_token=? AND state='leased'", (task["provider"], task["dataset_id"], task["revision"], task["owner"], task["lease_token"]))
