@@ -5,6 +5,7 @@ import json
 import math
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -12,7 +13,13 @@ from shapely.geometry import box, shape
 from shapely.ops import unary_union
 
 from dataskunk.core.models.metadata import Dataset
-from dataskunk.explorer.normalization.science import angular_linear_range, axis_resolution, convert_coordinate, resolution, vertical_kind
+from dataskunk.explorer.normalization.science import angular_linear_range, axis_resolution, convert_coordinate, resolution, unit_equivalence, vertical_kind
+
+
+@lru_cache(maxsize=256)
+def _vertical_unit_valid(kind: str, unit: str) -> bool:
+    expected = {"depth": "m", "height": "m", "altitude": "m", "pressure": "Pa", "model_level": "1"}
+    return kind in expected and unit_equivalence(unit, expected[kind])["status"] == "equivalent"
 
 
 @dataclass(frozen=True)
@@ -27,6 +34,16 @@ class Query:
     classification: str | None = None
     lifecycle: str | None = None
     access_method: str | None = None
+
+    def __post_init__(self):
+        if self.vertical is None: return
+        if not isinstance(self.vertical, (tuple, list)) or len(self.vertical) != 4:
+            raise ValueError("Vertical filter requires kind, minimum, maximum and unit")
+        kind, low, high, unit = self.vertical
+        if not isinstance(kind, str) or not isinstance(unit, str) or not _vertical_unit_valid(kind, unit):
+            raise ValueError("Unsupported vertical coordinate kind or incompatible unit")
+        if any(isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in (low, high)) or low > high:
+            raise ValueError("Invalid vertical range")
 
 
 def spatial_box(bounds):
