@@ -13,8 +13,8 @@ Scientific data downloads, PostgreSQL, NCAR, downloader and web work are out of 
 
 ## Phases
 
-1. Architecture/security: pending.
-2. Query correctness: pending.
+1. Architecture/security: diagnosed; **open**. Marine Toolbox has no public per-request session injection hook; removing its global interceptor without a replacement would drop request-level pacing. Process-wide output/logging controls also need isolated-client redesign. Do not mark complete.
+2. Query correctness: in progress. Variable-bound candidate evaluation and scoped evidence added; synthetic regression suite passes. Independent reference evidence, conflict/partial-list semantics and performance remain open. See `docs/query_semantics.md`.
 3. Independent reference benchmark: pending.
 4. Targeted enrichment: pending.
 5. Incremental synchronization: pending.
@@ -23,3 +23,10 @@ Scientific data downloads, PostgreSQL, NCAR, downloader and web work are out of 
 ## Resume procedure
 
 Read this file and `git status`, then run `conda run -n dataskunk python -m pytest -q -p no:cacheprovider` before continuing. Update this checkpoint with completed tests, commits, limitations and the next action. Do not mark reference evidence independently reviewed unless an actual review was performed.
+
+## Latest checkpoint
+
+- Baseline committed as `0d10d91`; baseline tests: 42 passed.
+- Variable-bound query regressions and full suite: 45 passed.
+- Benchmark command needs `PYTHONPATH=src` unless the package is installed.
+- Next: independently test the query changes; review incomplete variable-list exclusion and conflict handling; complete provider isolation and remaining phases.

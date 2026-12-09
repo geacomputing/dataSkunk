@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
@@ -40,7 +40,7 @@ def parse_time(value):
 
 
 def _values(claims):
-    return [c.value for c in claims if c.value is not None and c.status.value not in {"invalid", "missing", "not_applicable"}]
+    return [c.value for c in claims if c.value is not None and c.status.value == "valid"]
 
 
 def _bbox_values(value):
@@ -48,7 +48,7 @@ def _bbox_values(value):
     return value if isinstance(value, list) and len(value) == 4 else None
 
 
-def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = None) -> dict | None:
+def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | None = None) -> dict | None:
     """Return a result for matches or unknowns; None only for a proven non-match."""
     reasons = {}; aliases = aliases or {}
     if query.variable:
@@ -159,6 +159,102 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
             if reasons.get(key) == "confirmed": reasons[key] = "possible"
     verdict = "unknown" if "unknown" in reasons.values() else "possible" if "possible" in reasons.values() else "confirmed"
     return {"provider": dataset.provider.identifier, "dataset_id": dataset.identifier, "match": verdict, "criteria": reasons}
+
+
+def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = None) -> dict | None:
+    """Evaluate variable-bound conjunctions against one variable at a time.
+
+    Dataset-wide coverage is a fallback hint, not proof about a variable.
+    Variable inventories are not assumed complete.
+    """
+    if not query.variable:
+        return _evaluate_dataset(dataset, query, aliases)
+    aliases = aliases or {}
+
+    def canon(value):
+        value = str(value)
+        return aliases.get(value, value).casefold()
+
+    wanted = canon(query.variable)
+    variables = [v for v in dataset.variables if wanted in {canon(x) for x in [v.identifier, *_values(v.standard_names)]}]
+    fields = ("bbox", "geometry", "temporal", "spatial_resolution", "temporal_resolution", "vertical", "classification", "lifecycle", "access_method")
+    groups = [("spatial", ("bbox", "geometry")), ("temporal", ("temporal",)),
+              ("spatial_resolution", ("spatial_resolution",)), ("temporal_resolution", ("temporal_resolution",)),
+              ("vertical", ("vertical",)), ("classification", ("classification",)),
+              ("lifecycle", ("lifecycle",)), ("access_method", ("access_method",))]
+    matches = []
+    for variable in variables or [None]:
+        reasons = {"variable": "confirmed" if variable else "unknown"}
+        evidence = {"variable": {"scope": "variable", "identifier": variable.identifier} if variable else {"scope": "unknown"}}
+        excluded = False
+        for label, names in groups:
+            if not any(getattr(query, name) is not None for name in names):
+                continue
+            scoped = False
+            data = dataset
+            if variable is not None:
+                spatial, temporal = variable.spatial, variable.temporal
+                if label == "spatial": scoped = bool(spatial.bounding_boxes or spatial.geometries)
+                elif label == "spatial_resolution": scoped = bool(spatial.resolutions or spatial.axes)
+                elif label == "temporal": scoped = bool(temporal.extents)
+                elif label == "temporal_resolution": scoped = bool(temporal.resolutions or temporal.axes)
+                elif label == "vertical": scoped = bool(variable.vertical)
+                data = data.model_copy(update={"variables": [variable]})
+                if scoped and label in {"spatial", "spatial_resolution"}:
+                    data = data.model_copy(update={"spatial": spatial})
+                elif scoped and label in {"temporal", "temporal_resolution"}:
+                    claims = dict(data.claims)
+                    if label == "temporal":
+                        claims.pop("temporal_start", None)
+                        claims.pop("temporal_end", None)
+                    data = data.model_copy(update={"temporal": temporal, "claims": claims})
+                elif scoped and label == "vertical":
+                    data = data.model_copy(update={"vertical": []})
+            only = {name: None for name in fields}
+            only.update({name: getattr(query, name) for name in names})
+            only["variable"] = None
+            partial = _evaluate_dataset(data, replace(query, **only), aliases)
+            dataset_criterion = label in {"classification", "lifecycle", "access_method"}
+            if partial is None:
+                if scoped or (dataset_criterion and variable is not None):
+                    excluded = True
+                    break
+                reasons[label] = "unknown"
+            else:
+                verdict = partial["criteria"][label]
+                if not scoped and not dataset_criterion and verdict == "confirmed":
+                    verdict = "possible"
+                reasons[label] = verdict
+            evidence[label] = {"scope": "variable" if scoped else "dataset", "identifier": variable.identifier if scoped else dataset.identifier}
+            if scoped:
+                if label == "spatial":
+                    evidence_items = variable.spatial.bounding_boxes + variable.spatial.geometries
+                elif label == "spatial_resolution":
+                    evidence_items = variable.spatial.resolutions + variable.spatial.axes
+                elif label == "temporal":
+                    evidence_items = variable.temporal.extents
+                elif label == "temporal_resolution":
+                    evidence_items = variable.temporal.resolutions + variable.temporal.axes
+                else:
+                    evidence_items = variable.vertical
+                evidence[label]["provenance"] = [item.provenance.model_dump(mode="json") for item in evidence_items]
+        if not excluded:
+            verdict = "unknown" if "unknown" in reasons.values() else "possible" if "possible" in reasons.values() else "confirmed"
+            matches.append({"match": verdict, "criteria": reasons, "evidence": evidence, "variable": variable.identifier if variable else None})
+    if not matches:
+        if dataset.extensions.get("variable_inventory_complete") is True:
+            return None
+        # A partial inventory can omit another variable with the requested CF
+        # name. Do not turn failure of the listed candidates into absence.
+        return {"provider": dataset.provider.identifier, "dataset_id": dataset.identifier,
+                "match": "unknown", "criteria": {"variable": "unknown"},
+                "evidence": {"variable": {"scope": "dataset", "reason": "variable inventory is not known to be complete"}},
+                "variable_matches": []}
+    order = {"confirmed": 0, "possible": 1, "unknown": 2}
+    best = min(matches, key=lambda match: order[match["match"]])
+    return {"provider": dataset.provider.identifier, "dataset_id": dataset.identifier,
+            "match": best["match"], "criteria": best["criteria"], "evidence": best["evidence"],
+            "variable_matches": matches}
 
 
 def search(path: Path, query: Query, aliases: dict[str, str] | None = None) -> Iterator[dict]:

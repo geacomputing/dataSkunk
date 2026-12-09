@@ -128,3 +128,45 @@ def test_snapshot_transaction_rolls_back_after_database_failure(tmp_path):
     assert store.latest() == first
     assert store.db.execute("SELECT count(*) FROM snapshots").fetchone()[0] == 1
     store.close()
+
+
+def test_variable_query_binds_coverage_and_never_uses_another_variable():
+    def box_claim(bounds):
+        return Claim(value=bounds, status=MetadataStatus.VALID)
+    def time_claim(start, end):
+        return Claim(value=[start, end], status=MetadataStatus.VALID)
+    dataset = Dataset(
+        identifier="mixed", provider=Provider(identifier="test"), extensions={"variable_inventory_complete": True},
+        variables=[
+            Variable(identifier="temperature", spatial=Spatial(bounding_boxes=[box_claim([0, 0, 10, 10])]),
+                     temporal=Temporal(extents=[time_claim("2020-01-01", "2020-12-31")]),
+                     vertical=[Axis(name="depth", standard_name="depth", unit="m", values=[0, 10])]),
+            Variable(identifier="salinity", spatial=Spatial(bounding_boxes=[box_claim([20, 20, 30, 30])]),
+                     temporal=Temporal(extents=[time_claim("2022-01-01", "2022-12-31")]),
+                     vertical=[Axis(name="depth", standard_name="depth", unit="m", values=[100, 200])]),
+        ],
+    )
+    assert evaluate(dataset, Query(variable="temperature", bbox=(21, 21, 22, 22))) is None
+    assert evaluate(dataset, Query(variable="temperature", temporal=("2022-06-01", "2022-06-02"))) is None
+    assert evaluate(dataset, Query(variable="temperature", vertical=("depth", 120, 150, "m"))) is None
+    result = evaluate(dataset, Query(variable="salinity", bbox=(21, 21, 22, 22), vertical=("depth", 120, 150, "m")))
+    assert result["match"] == "possible"
+    assert result["variable_matches"][0]["variable"] == "salinity"
+    assert result["evidence"]["spatial"]["scope"] == "variable"
+    dataset.extensions["variable_inventory_complete"] = False
+    assert evaluate(dataset, Query(variable="temperature", bbox=(21, 21, 22, 22)))["match"] == "unknown"
+
+
+def test_dataset_fallback_cannot_exclude_a_selected_variable():
+    dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
+        spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 1, 1], status=MetadataStatus.VALID)]),
+        variables=[Variable(identifier="temperature")])
+    result = evaluate(dataset, Query(variable="temperature", bbox=(10, 10, 11, 11)))
+    assert result["match"] == "unknown"
+    assert result["criteria"]["spatial"] == "unknown"
+
+
+def test_unknown_standard_name_is_not_a_confirmed_variable_match():
+    dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
+        variables=[Variable(identifier="x", standard_names=[Claim(value="air_temperature", status=MetadataStatus.UNKNOWN)])])
+    assert evaluate(dataset, Query(variable="air_temperature"))["match"] == "unknown"
