@@ -1,0 +1,10 @@
+{
+  "method": "source-only explicit STAC CF name plus independent UDUNITS compatibility; no normalization or query imports",
+  "scope": "selected Marine source claims, not expert validation or actual availability",
+  "cases": 86,
+  "datasets": 21,
+  "fixture_sha256": "0bdd98f63b18c9b82024cdb4a42495d7fe33fc9f69a6bbb7cd383078a1b0c6f8",
+  "source_fixture_sha256": "aab7ad87a5c51c8c1cc124c79f8432a2aca1bc6b2ee1b08e10ac841c693b4ee1",
+  "cf_subset_sha256": "408556bd19244e52cd23bcd262cf2858a1b7f81a4603e0f397a073982a60deca",
+  "cf_table_sha256": "d202558c2f2d0bf99e9fd4fbf8b8450902c56e09e7974b70b8726e740bbd51ba"
+}

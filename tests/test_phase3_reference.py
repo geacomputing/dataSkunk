@@ -52,3 +52,12 @@ def test_reference_evaluator_loads_all_providers_and_marks_missing_inputs(tmp_pa
     result=reference.run(catalogue)
     assert result['cases']['input_missing']==1 and result['cases'].get('false_exclusion',0)==0
     assert result['multidimensional_cases']['source_supported_possible']==1
+
+
+def test_frozen_cf_reference_preserves_source_and_vocabulary_hashes():
+    path=Path('tests/fixtures/phase3_cf_reference.jsonl');manifest=json.loads(path.with_suffix('.manifest.json').read_text());raw=path.read_bytes()
+    rows=[json.loads(line) for line in raw.splitlines()]
+    assert hashlib.sha256(raw).hexdigest()==manifest['fixture_sha256']
+    assert len(rows)==manifest['cases']==86 and manifest['datasets']==21
+    assert all(r['provider']=='cmems' and r['evidence']['source_sha256'] and r['evidence']['cf_table_sha256']==manifest['cf_table_sha256'] for r in rows)
+    assert not any('_anomaly' in r['variable_id'] or '_std' in r['variable_id'] for r in rows)

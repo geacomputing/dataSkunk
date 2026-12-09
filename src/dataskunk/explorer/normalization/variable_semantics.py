@@ -7,7 +7,7 @@ import math
 
 QUALIFIERS = {
     'anomaly': r'(?:^|_)(?:anomaly|anom|anomalies)(?:_|$)',
-    'uncertainty': r'(?:^|_)(?:uncertainty|error|stderr|std|stdev|variance)(?:_|$)',
+    'uncertainty': r'(?:^|_)(?:uncertainty|error|stderr|std|stdev|stddev|variance)(?:_|$)',
     'percentile': r'(?:^|_)(?:percentile\d*|quantile\d*|probability)(?:_|$)',
     'trend': r'(?:^|_)(?:trend|slope)(?:_|$)',
 }

@@ -78,6 +78,8 @@ def test_qualified_derivative_is_not_confirmed_as_unqualified_cf_quantity():
     assert result['match'] == 'unknown'
     assert result['evidence']['variable']['basis'] == 'statistical_qualifier_unresolved'
     assert evaluate(dataset, Query(variable='sst_anomaly'))['match'] == 'confirmed'
+    dataset.variables[0].identifier='sea_surface_temperature_stddev'
+    assert evaluate(dataset, Query(variable='sea_surface_temperature'))['match']=='unknown'
 
 
 def test_exact_ecmwf_parameter_alias_is_dataset_scoped_and_provenanced():
