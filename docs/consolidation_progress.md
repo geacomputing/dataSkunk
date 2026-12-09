@@ -60,3 +60,21 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - The sync workflow now ingests newly listed STAC records from cache or allowlisted official catalogue URLs, with bounded metadata requests, no redirects and sanitized cache writes. Missing/invalid new records mark the provider snapshot incomplete.
 - Newly ingested records enter the durable enrichment queue; removals cancel unfinished work and relisting requeues it. This is STAC-only ingestion: the baseline-specific provider harvester is not yet wired to lease and acknowledge new queue records.
 - Offline integration tests cover insert, replay, removal and re-add; a fake online response tests secret scrubbing. A replay of the actual 2,024-record inventory found zero new IDs, preserved 2,024 pending tasks and took 30.679 seconds. Full suite: 64 passed.
+
+## CF matching and partial source review
+
+- A structurally valid but unrecognized or unvalidated CF name cannot yield a confirmed scientific-variable match; unresolved CF conflicts also remain unknown. Variable IDs remain independently searchable with their evidence basis and provenance.
+- Added 20 manually checked variable identity assertions from 10 Marine STAC documents. They verify published claims and offline behavior, not data availability, CF validity, or the required cross-provider multidimensional reference benchmark.
+- Projection format was incremented to v2 to retain identifier provenance; full result equality was verified across the seven benchmark queries. Full suite: 67 passed.
+
+## Provenance and full re-normalization
+
+- Fixed variable claim/identifier provenance scope and source paths, including top-level cube metadata and alternate `units`, `standard_name` and `description` keys. Extraction-path-only corrections no longer count as provider source changes.
+- Re-normalized all 2,024 cached datasets into a separate report location; no errors. Reran scientific audit and quality report; Marine variable checks now show 9,212 equivalent, 4,973 unknown and 15 incompatible.
+- Conflicting spatial/temporal metadata no longer causes confirmed matches or definite exclusions. Full suite: 69 passed. Final checked-projection comparison and timings are being rerun after these changes.
+
+## Final checked benchmark for this checkpoint
+
+- On the separately re-normalized 2,024-record snapshot, complete results from the v2 projection matched the source for all seven benchmark queries. In 21 warm runs including verification of both SHA-256 checksums, nearest-rank p95 was 1.643 s (range 1.329–1.656 s). This is a local benchmark, not a guarantee for other workloads.
+- 20 manually reviewed positive variable identity assertions cover 10 Marine datasets only. The 60-dataset cross-provider scientific ground truth and 20 multidimensional query answers remain incomplete.
+- Next critical actions: isolate authenticated/live provider clients without global process mutation, connect durable queue tasks to provider enrichment and normalization, and complete independent cross-provider reference review.

@@ -12,7 +12,8 @@ from pathlib import Path
 
 
 DATASET_KEYS = ("identifier", "provider", "spatial", "temporal", "vertical", "access_methods", "catalogue_status", "classifications")
-VARIABLE_KEYS = ("identifier", "standard_names", "spatial", "temporal", "vertical")
+VARIABLE_KEYS = ("identifier", "identifier_provenance", "standard_names", "spatial", "temporal", "vertical")
+PROJECTION_VERSION = 2
 
 
 def project(record):
@@ -43,7 +44,7 @@ def build(source: Path, target: Path):
         temp.replace(target)
     finally:
         temp.unlink(missing_ok=True)
-    result = {"projection_version": 1, "source_sha256": checksum.hexdigest(), "records": count, "projection_bytes": target.stat().st_size,
+    result = {"projection_version": PROJECTION_VERSION, "source_sha256": checksum.hexdigest(), "records": count, "projection_bytes": target.stat().st_size,
               "projection_sha256": file_hash(target)}
     manifest = target.with_suffix(target.suffix + ".manifest.json")
     temporary_manifest = manifest.with_suffix(manifest.suffix + ".tmp")
@@ -64,7 +65,7 @@ def verify_fresh(source: Path, target: Path):
     """Verify source and projection bytes before using a persisted projection."""
     try:
         manifest = json.loads(target.with_suffix(target.suffix + ".manifest.json").read_text(encoding="utf-8"))
-        return (manifest.get("projection_version") == 1 and manifest["source_sha256"] == file_hash(source)
+        return (manifest.get("projection_version") == PROJECTION_VERSION and manifest["source_sha256"] == file_hash(source)
                 and manifest["projection_sha256"] == file_hash(target))
     except (OSError, ValueError, KeyError, TypeError):
         return False

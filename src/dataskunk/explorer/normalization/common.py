@@ -33,10 +33,11 @@ def normalize(entry, doc, sources):
         claims.setdefault(candidate["field"], []).append(Claim(value=candidate["value"], status=status(candidate["validation_status"]), provenance=Provenance(source=candidate["source_endpoint"], path=candidate["extraction_method"], retrieved_at=candidate.get("retrieval_timestamp"), checksum=source.get("sha256"), method=candidate["extraction_method"], origin=candidate["value_origin"], scope=candidate["scope"]), conflict=candidate["conflict"], validation_detail=candidate.get("validation_detail"), semantic_validation=candidate.get("cf_validation") or {}))
     props = doc.get("properties") or {}
     dimensions = props.get("cube:dimensions") or doc.get("cube:dimensions") or {}
+    dimensions_path = "properties.cube:dimensions" if props.get("cube:dimensions") else "cube:dimensions"
     axes = {}
     for name, value in dimensions.items():
         if not isinstance(value, dict): continue
-        axes[name] = Axis(name=name, kind=value.get("type"), axis=value.get("axis"), values=value.get("values"), extent=value.get("extent"), unit=value.get("unit"), step=value.get("step"), reference_system=value.get("reference_system"), standard_name=value.get("standard_name"), positive=value.get("positive"), provenance=Provenance(source=source_url, path=f"properties.cube:dimensions.{name}", checksum=sources.get(source_url, {}).get("sha256")), extensions={k:v for k,v in value.items() if k not in {"type", "axis", "values", "extent", "unit", "step", "reference_system", "standard_name", "positive"}})
+        axes[name] = Axis(name=name, kind=value.get("type"), axis=value.get("axis"), values=value.get("values"), extent=value.get("extent"), unit=value.get("unit"), step=value.get("step"), reference_system=value.get("reference_system"), standard_name=value.get("standard_name"), positive=value.get("positive"), provenance=Provenance(source=source_url, path=f"{dimensions_path}.{name}", checksum=sources.get(source_url, {}).get("sha256")), extensions={k:v for k,v in value.items() if k not in {"type", "axis", "values", "extent", "unit", "step", "reference_system", "standard_name", "positive"}})
     spatial_axes = [a for a in axes.values() if a.axis in {"x", "y"}]
     temporal_axes = [a for a in axes.values() if a.kind == "temporal" or a.axis == "t"]
     vertical_axes = [a for a in axes.values() if a.axis == "z"]
@@ -45,16 +46,20 @@ def normalize(entry, doc, sources):
         if axis.step is not None: axis.normalized_step = resolution(axis.step, axis.unit, axis_step=True)
     variables = []
     cube = props.get("cube:variables") or doc.get("cube:variables") or {}
+    cube_path = "properties.cube:variables" if props.get("cube:variables") else "cube:variables"
     for name, value in cube.items():
         if not isinstance(value, dict): continue
         dims = value.get("dimensions") if isinstance(value.get("dimensions"), list) else []
         def claim(key, val):
-            return Claim(value=val, status=MetadataStatus.VALID, provenance=Provenance(source=source_url, path=f"properties.cube:variables.{name}.{key}", checksum=sources.get(source_url, {}).get("sha256")))
-        units = [claim("unit", value.get("unit") or value.get("units"))] if value.get("unit") or value.get("units") else []
-        standard = [claim("standardName", value.get("standardName") or value.get("standard_name"))] if value.get("standardName") or value.get("standard_name") else []
+            return Claim(value=val, status=MetadataStatus.VALID, provenance=Provenance(source=source_url, path=f"{cube_path}.{name}.{key}", checksum=sources.get(source_url, {}).get("sha256"), scope=f"variable:{name}"))
+        unit_key = next((key for key in ("unit", "units") if value.get(key)), None)
+        standard_key = next((key for key in ("standardName", "standard_name") if value.get(key)), None)
+        description_key = next((key for key in ("name", "description") if value.get(key)), None)
+        units = [claim(unit_key, value[unit_key])] if unit_key else []
+        standard = [claim(standard_key, value[standard_key])] if standard_key else []
         if standard:
             standard[0].semantic_validation = next((check for check in entry.get("cf_standard_name_checks", []) if check.get("variable") == name), {})
-        desc = [claim("name", value.get("name") or value.get("description"))] if value.get("name") or value.get("description") else []
+        desc = [claim(description_key, value[description_key])] if description_key else []
         for c in entry["candidates"]:
             if c["scope"] != "variable:" + name: continue
             claim_obj = next((x for x in claims.get(c["field"], []) if x.provenance.source == c["source_endpoint"] and x.provenance.path == c["extraction_method"] and x.provenance.scope == c["scope"] and x.value == c["value"]), None)
@@ -65,7 +70,7 @@ def normalize(entry, doc, sources):
         validation = standard[0].semantic_validation if standard else {}
         observed_unit = units[0].value if units and isinstance(units[0].value, str) else None
         unit_check = unit_equivalence(observed_unit, validation.get("canonical_units"), modifier=validation.get("modifier"), cell_methods=value.get("cell_methods"))
-        variables.append(Variable(identifier=name, identifier_provenance=[Provenance(source=source_url, path=f"properties.cube:variables.{name}", checksum=sources.get(source_url, {}).get("sha256"))], units=units, standard_names=standard, descriptions=desc, dimension_names=dims, spatial=Spatial(axes=[a for a in spatial_axes if a.name in dims]), temporal=Temporal(axes=[a for a in temporal_axes if a.name in dims]), vertical=[a for a in vertical_axes if a.name in dims], unit_validation=unit_check, extensions=value))
+        variables.append(Variable(identifier=name, identifier_provenance=[Provenance(source=source_url, path=f"{cube_path}.{name}", checksum=sources.get(source_url, {}).get("sha256"), scope=f"variable:{name}")], units=units, standard_names=standard, descriptions=desc, dimension_names=dims, spatial=Spatial(axes=[a for a in spatial_axes if a.name in dims]), temporal=Temporal(axes=[a for a in temporal_axes if a.name in dims]), vertical=[a for a in vertical_axes if a.name in dims], unit_validation=unit_check, extensions=value))
     known = {v.identifier for v in variables}
     for c in claims.get("variables", []):
         if c.provenance.scope == "dataset" and isinstance(c.value, list):

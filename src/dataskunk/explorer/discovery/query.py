@@ -40,7 +40,7 @@ def parse_time(value):
 
 
 def _values(claims):
-    return [c.value for c in claims if c.value is not None and c.status.value == "valid"]
+    return [c.value for c in claims if c.value is not None and c.status.value == "valid" and not c.conflict]
 
 
 def _bbox_values(value):
@@ -65,7 +65,7 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
             target = target.intersection(query_geometry)
             if target.is_empty: return None
         if target.is_empty or not target.is_valid: raise ValueError("Invalid query geometry")
-        tested = []; spatial_unknown = any(c.status.value in {"invalid", "unknown"} and c.value is not None for c in dataset.spatial.bounding_boxes + dataset.spatial.geometries)
+        tested = []; spatial_unknown = any((c.status.value in {"invalid", "unknown"} or c.conflict) and c.value is not None for c in dataset.spatial.bounding_boxes + dataset.spatial.geometries)
         for value in _values(dataset.spatial.bounding_boxes):
             try:
                 bounds = _bbox_values(value)
@@ -94,7 +94,7 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         if starts or ends:
             intervals.extend([start, end] for start in (starts or [None]) for end in (ends or [None]))
         temporal_claims = dataset.temporal.extents + dataset.claims.get("temporal_start", []) + dataset.claims.get("temporal_end", [])
-        comparisons = ["unknown"] if any(c.status.value in {"invalid", "unknown"} and c.value is not None for c in temporal_claims) else []
+        comparisons = ["unknown"] if any((c.status.value in {"invalid", "unknown"} or c.conflict) and c.value is not None for c in temporal_claims) else []
         for start, end in intervals:
             try:
                 s, e = parse_time(start) if start else None, parse_time(end) if end else None
@@ -116,7 +116,7 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         wanted_unit = normalized_range[0]["unit"]; lo, hi = [v["value"] for v in normalized_range]
         vals = [resolution(v) for v in _values(claims)] + [resolution(a.step, a.unit, axis_step=True) for a in axes if a.step is not None]
         comparable = [v["value"] for v in vals if v["status"] == "normalized" and v["unit"] == wanted_unit]
-        incomplete = any(c.status.value in {"invalid", "unknown"} and c.value is not None for c in claims) or any(v["status"] != "normalized" or v.get("unit") != wanted_unit for v in vals)
+        incomplete = any((c.status.value in {"invalid", "unknown"} or c.conflict) and c.value is not None for c in claims) or any(v["status"] != "normalized" or v.get("unit") != wanted_unit for v in vals)
         if comparable and not any(lo <= x <= hi for x in comparable) and not incomplete: return None
         reasons[key] = "confirmed" if comparable and not incomplete and all(lo <= x <= hi for x in comparable) else "possible" if any(lo <= x <= hi for x in comparable) else "unknown"
     if query.vertical:
@@ -176,16 +176,30 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
         return aliases.get(value, value).casefold()
 
     wanted = canon(query.variable)
-    variables = [v for v in dataset.variables if wanted in {canon(x) for x in [v.identifier, *_values(v.standard_names)]}]
+    variables = []
+    for variable in dataset.variables:
+        if canon(variable.identifier) == wanted:
+            variables.append((variable, "confirmed", "identifier"))
+            continue
+        claims = [claim for claim in variable.standard_names if claim.value is not None
+                  and claim.status.value not in {"invalid", "missing", "not_applicable"}
+                  and canon(claim.value) == wanted]
+        if claims:
+            validated = (any(claim.status.value == "valid" and claim.semantic_validation.get("status") == "valid" and not claim.conflict for claim in claims)
+                         and not any(claim.conflict for claim in variable.standard_names))
+            variables.append((variable, "confirmed" if validated else "unknown", "validated_cf_name" if validated else "unvalidated_cf_name"))
     fields = ("bbox", "geometry", "temporal", "spatial_resolution", "temporal_resolution", "vertical", "classification", "lifecycle", "access_method")
     groups = [("spatial", ("bbox", "geometry")), ("temporal", ("temporal",)),
               ("spatial_resolution", ("spatial_resolution",)), ("temporal_resolution", ("temporal_resolution",)),
               ("vertical", ("vertical",)), ("classification", ("classification",)),
               ("lifecycle", ("lifecycle",)), ("access_method", ("access_method",))]
     matches = []
-    for variable in variables or [None]:
-        reasons = {"variable": "confirmed" if variable else "unknown"}
-        evidence = {"variable": {"scope": "variable", "identifier": variable.identifier} if variable else {"scope": "unknown"}}
+    for variable, variable_status, basis in variables or [(None, "unknown", "unlisted")]:
+        reasons = {"variable": variable_status}
+        evidence = {"variable": {"scope": "variable", "identifier": variable.identifier, "basis": basis} if variable else {"scope": "unknown"}}
+        if variable:
+            provenance = variable.identifier_provenance if basis == "identifier" else [claim.provenance for claim in variable.standard_names if claim.value is not None and canon(claim.value) == wanted]
+            evidence["variable"]["provenance"] = [item.model_dump(mode="json") for item in provenance]
         excluded = False
         for label, names in groups:
             if not any(getattr(query, name) is not None for name in names):
@@ -242,7 +256,7 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
             verdict = "unknown" if "unknown" in reasons.values() else "possible" if "possible" in reasons.values() else "confirmed"
             matches.append({"match": verdict, "criteria": reasons, "evidence": evidence, "variable": variable.identifier if variable else None})
     if not matches:
-        if dataset.extensions.get("variable_inventory_complete") is True:
+        if dataset.extensions.get("variable_inventory_complete") is True and all(state == "confirmed" for _, state, _ in variables):
             return None
         # A partial inventory can omit another variable with the requested CF
         # name. Do not turn failure of the listed candidates into absence.

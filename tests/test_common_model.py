@@ -64,3 +64,22 @@ def test_offline_pilot_integration_with_30_cached_records(tmp_path, monkeypatch)
     assert len(result["datasets"]) == 30
     assert result["api_requests"] == 0
     assert (tmp_path / "out/pilot_comparison.csv").exists()
+
+
+def test_variable_provenance_preserves_actual_paths_and_scope():
+    from dataskunk.explorer.normalization.common import normalize
+    from dataskunk.explorer.providers.extraction import extract
+    url = "https://example.test/metadata"
+    doc = {"id": "x", "cube:variables": {"t": {"units": "K", "standard_name": "air_temperature", "description": "Air temperature", "dimensions": ["longitude"]}},
+           "cube:dimensions": {"longitude": {"type": "spatial", "axis": "x", "unit": "degrees", "step": 1}}}
+    model = normalize({"provider": "test", "identifier": "x", "source_url": url, "baseline": {}, "candidates": []}, doc, {url: {"sha256": "fixture"}})
+    variable = model.variables[0]
+    assert variable.identifier_provenance[0].scope == "variable:t"
+    assert variable.units[0].provenance.path == "cube:variables.t.units"
+    assert variable.standard_names[0].provenance.path == "cube:variables.t.standard_name"
+    assert variable.descriptions[0].provenance.path == "cube:variables.t.description"
+    assert variable.units[0].provenance.scope == "variable:t"
+    assert variable.spatial.axes[0].provenance.path == "cube:dimensions.longitude"
+    extracted = extract("test", doc)
+    assert extracted["variable_units"][0][0] == "cube:variables.t.units"
+    assert extracted["spatial_resolution"][0][0] == "cube:dimensions.longitude.step"

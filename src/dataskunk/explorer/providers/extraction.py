@@ -49,11 +49,12 @@ def extract(provider: str, doc: dict, form: Any = None) -> dict[str, list[tuple[
             if present(intervals[0][index]): result[field].append((f"extent.temporal.interval[0][{index}]", intervals[0][index]))
     props = doc.get("properties") if isinstance(doc.get("properties"), dict) else {}
     dims = props.get("cube:dimensions") or doc.get("cube:dimensions") or {}
+    dims_path = "properties.cube:dimensions" if props.get("cube:dimensions") else "cube:dimensions"
     if isinstance(dims, dict):
         for name, dim in dims.items():
             if not isinstance(dim, dict):
                 continue
-            path = f"properties.cube:dimensions.{name}"
+            path = f"{dims_path}.{name}"
             axis = str(dim.get("axis", "")).lower()
             if axis in {"x", "y"}:
                 for key, field in (("step", "spatial_resolution"), ("reference_system", "crs")):
@@ -66,16 +67,17 @@ def extract(provider: str, doc: dict, form: Any = None) -> dict[str, list[tuple[
                 for key, field in (("values", "vertical_coordinates"), ("unit", "vertical_units"), ("step", "vertical_resolution")):
                     if present(dim.get(key)): result[field].append((path + "." + key, dim[key]))
     variables = props.get("cube:variables") or doc.get("cube:variables") or {}
+    variables_path = "properties.cube:variables" if props.get("cube:variables") else "cube:variables"
     if isinstance(variables, dict):
         for name, var in variables.items():
             if not isinstance(var, dict): continue
             for key in ("description", "name"):
                 if present(var.get(key)):
-                    result["variable_descriptions"].append((f"properties.cube:variables.{name}.{key}", var[key])); break
+                    result["variable_descriptions"].append((f"{variables_path}.{name}.{key}", var[key])); break
             for keys, field in ((('unit', 'units'), 'variable_units'), (('standard_name', 'standardName'), 'cf_standard_names')):
                 for key in keys:
                     if present(var.get(key)):
-                        result[field].append((f"properties.cube:variables.{name}.{key}", var[key])); break
+                        result[field].append((f"{variables_path}.{name}.{key}", var[key])); break
     if provider in {"cds", "ads"}:
         for i, widget in enumerate(form if isinstance(form, list) else []):
             if isinstance(widget, dict) and widget.get("name") in {"variable", "variables"} and present(widget.get("details", {}).get("values")):

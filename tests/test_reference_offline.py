@@ -38,3 +38,24 @@ def test_fixture_sanitizer_removes_synthetic_secrets():
     cleaned = json.dumps(sanitize(source))
     assert "SYNTHETIC-secret" not in cleaned and "synthetic-user" not in cleaned
     assert "https://example.test/data" in cleaned
+
+
+def test_manually_reviewed_source_variable_assertions():
+    from dataskunk.explorer.discovery.query import Query, evaluate
+    from dataskunk.explorer.sync.discovery import normalize_discovered
+    assertions = json.loads(Path("config/reference_variable_assertions.json").read_text())
+    fixtures = {item["dataset_id"]: item for item in (json.loads(line) for line in Path("tests/fixtures/reference60_stac.jsonl").open())}
+    models = {}
+    assert assertions["status"] == "partial_source_review" and len(assertions["checks"]) == 20
+    for assertion in assertions["checks"]:
+        item = fixtures[assertion["dataset_id"]]
+        assert item["source_sha256"] == assertion["source_sha256"]
+        source = item["document"]["properties"]["cube:variables"][assertion["variable_id"]]
+        assert source["standardName"] == assertion["published_standard_name"]
+        if item["dataset_id"] not in models:
+            from dataskunk.core.models.metadata import Dataset
+            row = normalize_discovered(item["provider"], item["dataset_id"], item["source_url"], item["document"], inventory_path=Path("fixture"), inventory_hash="fixture", inventory_timestamp="2026-12-09T12:00:00Z")
+            models[item["dataset_id"]] = Dataset.model_validate(row)
+        model = models[item["dataset_id"]]
+        assert evaluate(model, Query(variable=assertion["variable_id"]))["match"] == assertion["expected_identifier_match"]
+        assert evaluate(model, Query(variable=assertion["published_standard_name"]))["match"] == assertion["expected_unvalidated_standard_name_match"]

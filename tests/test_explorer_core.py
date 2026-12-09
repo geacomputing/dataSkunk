@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from dataskunk.core.models.metadata import Availability, Axis, Claim, Dataset, MetadataStatus, Provider, Spatial, Temporal, Variable
+from dataskunk.core.models.metadata import Availability, Axis, Claim, Dataset, MetadataStatus, Provenance, Provider, Spatial, Temporal, Variable
 from dataskunk.explorer.discovery.query import Query, evaluate
 from dataskunk.explorer.normalization.classification import classify
 from dataskunk.explorer.normalization.science import compare_values, resolution, unit_equivalence, vertical_kind
@@ -47,7 +47,7 @@ def test_discovery_preserves_unknown_and_handles_intersections():
 
 
 def test_query_alias_and_incomplete_conflicts_do_not_exclude():
-    dataset = Dataset(identifier="x", provider=Provider(identifier="test"), variables=[Variable(identifier="t", standard_names=[Claim(value="new_name", status=MetadataStatus.VALID)])], spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 10, 10], status=MetadataStatus.VALID), Claim(value=[0, 0, 999, 1], status=MetadataStatus.VALID)]))
+    dataset = Dataset(identifier="x", provider=Provider(identifier="test"), variables=[Variable(identifier="t", standard_names=[Claim(value="new_name", status=MetadataStatus.VALID, semantic_validation={"status": "valid"})])], spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 10, 10], status=MetadataStatus.VALID), Claim(value=[0, 0, 999, 1], status=MetadataStatus.VALID)]))
     assert evaluate(dataset, Query(variable="old_name"), {"old_name": "new_name"})["match"] == "confirmed"
     assert evaluate(dataset, Query(bbox=(20, 20, 30, 30)))["match"] == "unknown"
 
@@ -115,6 +115,10 @@ def test_incremental_plan_distinguishes_source_from_derived_changes(tmp_path):
     snapshot, changes, _ = store.ingest([item], {"p": True})
     assert any(change[2] == "modified" for change in changes)
     assert store.enrichment_plan(snapshot) == []
+    item["claims"]["identifier"][0]["provenance"]["path"] = "updated.extraction.path"
+    snapshot, changes, _ = store.ingest([item], {"p": True})
+    assert any(change[2] == "modified" for change in changes)
+    assert not any(change[2] == "source_modified" for change in changes)
     item["claims"]["identifier"][0]["provenance"]["checksum"] = "source2"
     snapshot, changes, _ = store.ingest([item], {"p": True})
     assert any(change[2] == "source_modified" for change in changes)
@@ -221,7 +225,7 @@ def test_query_projection_preserves_results_and_provenance(tmp_path):
     from dataskunk.explorer.discovery.projection import build, verify_fresh
     from dataskunk.explorer.discovery.query import search, search_projected
     dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
-        variables=[Variable(identifier="temp", spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 10, 10], status=MetadataStatus.VALID)]))],
+        variables=[Variable(identifier="temp", identifier_provenance=[Provenance(source="https://example.test/metadata")], spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 10, 10], status=MetadataStatus.VALID)]))],
         extensions={"variable_inventory_complete": True, "irrelevant": "large metadata"})
     source, projection = tmp_path / "source.jsonl", tmp_path / "projection.jsonl"
     source.write_text(dataset.model_dump_json() + "\n")
@@ -316,7 +320,7 @@ def test_reference_excerpt_preserves_provider_variable_and_coordinate_evidence()
 
 
 def test_combined_constraints_cannot_mix_variables_with_same_cf_name():
-    name = Claim(value="air_temperature", status=MetadataStatus.VALID)
+    name = Claim(value="air_temperature", status=MetadataStatus.VALID, semantic_validation={"status": "valid"})
     def variable(identifier, bounds, start, end):
         return Variable(identifier=identifier, standard_names=[name],
                         spatial=Spatial(bounding_boxes=[Claim(value=bounds, status=MetadataStatus.VALID)]),
@@ -329,3 +333,28 @@ def test_combined_constraints_cannot_mix_variables_with_same_cf_name():
     assert evaluate(data, query) is None
     data.extensions["variable_inventory_complete"] = False
     assert evaluate(data, query)["match"] == "unknown"
+
+
+def test_structurally_valid_unrecognized_cf_name_is_not_confirmed():
+    dataset = Dataset(identifier="x", provider=Provider(identifier="p"), variables=[
+        Variable(identifier="temperature_id", standard_names=[Claim(value="unrecognized_name", status=MetadataStatus.VALID, semantic_validation={"status": "not_found"})])])
+    result = evaluate(dataset, Query(variable="unrecognized_name"))
+    assert result["match"] == "unknown"
+    assert result["evidence"]["variable"]["basis"] == "unvalidated_cf_name"
+    assert evaluate(dataset, Query(variable="temperature_id"))["match"] == "confirmed"
+
+
+def test_conflicting_cf_name_claims_do_not_produce_confirmed_match():
+    dataset = Dataset(identifier="x", provider=Provider(identifier="p"), variables=[Variable(identifier="temp", standard_names=[
+        Claim(value="air_temperature", status=MetadataStatus.VALID, semantic_validation={"status": "valid"}),
+        Claim(value="sea_water_temperature", status=MetadataStatus.VALID, semantic_validation={"status": "valid"}, conflict=True)])])
+    assert evaluate(dataset, Query(variable="air_temperature"))["match"] == "unknown"
+
+
+def test_conflicting_coverage_claims_are_never_confirmed_or_excluded():
+    dataset = Dataset(identifier="x", provider=Provider(identifier="p"),
+        spatial=Spatial(bounding_boxes=[Claim(value=[0, 0, 1, 1], status=MetadataStatus.VALID, conflict=True)]),
+        temporal=Temporal(extents=[Claim(value=["2020-01-01", "2020-12-31"], status=MetadataStatus.VALID, conflict=True)]))
+    assert evaluate(dataset, Query(bbox=(10, 10, 11, 11)))["match"] == "unknown"
+    assert evaluate(dataset, Query(temporal=("2020-03-01", "2020-03-02")))["match"] == "unknown"
+    assert evaluate(dataset, Query(temporal=("2025-03-01", "2025-03-02")))["match"] == "unknown"

@@ -30,7 +30,9 @@ def source_checksum(record):
         if isinstance(value, dict):
             provenance = value.get("provenance")
             if isinstance(provenance, dict) and provenance.get("checksum"):
-                sources.add(tuple(str(provenance.get(k) or "") for k in ("source", "path", "method", "scope", "checksum")))
+                # Extraction paths, methods and scope can change as the model
+                # improves even when the underlying source bytes do not.
+                sources.add(tuple(str(provenance.get(k) or "") for k in ("source", "checksum")))
             for child in value.values(): visit(child)
         elif isinstance(value, list):
             for child in value: visit(child)
