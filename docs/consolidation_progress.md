@@ -50,3 +50,7 @@ Read this file and `git status`, then run `conda run -n dataskunk python -m pyte
 - Added sanitized cached STAC fixtures for all 60 candidates. Original and sanitized hashes are separately recorded, and an offline integration test normalizes all 60. These fixtures are provider evidence, not reviewed query answers.
 - Verified projection queries now check source and projection checksums first. A 21-sample warm run (7 queries × 3) had nearest-rank p95 1.550 s, including hash checks; full result equality was verified separately for the seven queries.
 - Full offline suite: 58 passed. Provider client isolation, independent scientific ground truth, complete synchronization and remaining limitations are still open.
+
+## Cached Marine parser isolation
+
+- Removed process-wide logging/output suppression from the public cached-STAC parsing path; a real sanitized Marine fixture produced 66 claims and the full suite passed 59 tests. Authenticated/live client paths still use global suppression/interception and remain a security priority.

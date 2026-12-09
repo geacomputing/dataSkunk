@@ -179,3 +179,20 @@ def test_encoded_synthetic_credentials_do_not_enter_cache(tmp_path):
     payload = b"".join(path.read_bytes() for path in (tmp_path / "cache").rglob("*") if path.is_file())
     for value in secret_variants((username, password)):
         assert value.encode() not in payload
+
+
+def test_cached_marine_parser_does_not_change_process_logging(monkeypatch):
+    import logging
+    import sys
+    import pystac
+    from copernicusmarine.catalogue_parser.models import CopernicusMarinePart
+    from dataskunk.explorer.providers import cmems_api
+    old_level, old_stdout, old_stderr = logging.root.manager.disable, sys.stdout, sys.stderr
+    monkeypatch.setattr(cmems_api, "get_version_and_part_from_full_dataset_id", lambda value: ("base", "version", "part"))
+    monkeypatch.setattr(pystac.Item, "from_dict", lambda document: object())
+    def parse(*args):
+        assert logging.root.manager.disable == old_level
+        assert sys.stdout is old_stdout and sys.stderr is old_stderr
+        return None
+    monkeypatch.setattr(CopernicusMarinePart, "from_metadata_item", parse)
+    assert cmems_api.parse_cached_item({"id": "synthetic"}, "https://example.test/metadata") == ([], "toolbox_no_active_services")

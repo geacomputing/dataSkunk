@@ -40,8 +40,9 @@ def parse_cached_item(document, source_url):
     from copernicusmarine.catalogue_parser.models import CopernicusMarinePart
     try:
         _, _, part = get_version_and_part_from_full_dataset_id(document["id"])
-        with quiet_client():
-            parsed = CopernicusMarinePart.from_metadata_item(pystac.Item.from_dict(document), part, source_url)
+        # This is public cached STAC metadata with no credentials. Parsing it
+        # must not disable logging or redirect output for unrelated threads.
+        parsed = CopernicusMarinePart.from_metadata_item(pystac.Item.from_dict(document), part, source_url)
         if parsed is None: return [], "toolbox_no_active_services"
         return extract_part(parsed.model_dump(mode="json"), source_url, "copernicusmarine cached STAC parser: service"), "cached_stac_parsed"
     except Exception:

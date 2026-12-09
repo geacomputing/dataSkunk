@@ -10,7 +10,7 @@ This is a checkpoint, not a completion report. It describes the local 2,024-data
 - Before/after field presence now uses the same assessed dataset-field cohort. For CMEMS both denominators are 49,779 and both present counts are 31,179. Presence is not validity or operational usefulness.
 - A compact query projection is 148,043,834 bytes for this snapshot. In one seven-query warm run, the full catalogue took 4.49–5.18 seconds per query and the projection 0.92–1.20 seconds. Complete result objects were identical for all seven queries. This is a small sample, not a statistically robust p95, and timing excludes source/projection checksum verification. The projection still scans linearly; callers must check `verify_fresh` against the original snapshot before relying on it.
 - A fresh local snapshot took 17.01 seconds and 546,340,864 bytes. An unchanged replay took 27.97 seconds and retained all 2,024 unfinished queue entries. Snapshot storage duplication and repeat-ingest performance have not yet been reduced.
-- The current `dataskunk` offline suite passes 58 tests. Synthetic cache tests include plain, URL-encoded and base64 credential canaries; this is not a comprehensive credential-security audit.
+- The current `dataskunk` offline suite passes 59 tests. Synthetic cache tests include plain, URL-encoded and base64 credential canaries; this is not a comprehensive credential-security audit.
 
 ## Reference set and outstanding acceptance criteria
 
@@ -23,3 +23,5 @@ A previous diagnostic exposed an encoded Marine credential. Rotate it if not alr
 The captured Linux Conda explicit lock includes SHA-256 hashes for 361 packages; an offline dry-run succeeded using the local package cache. It is not a clean-install or cross-platform verification. The queue now uses a fresh random token for each lease, including when a worker identity is reused.
 
 A later warm run executed each of the seven queries three times using `search_projected`, which verifies both source and projection SHA-256 checksums before each query. Across 21 measurements, nearest-rank p95 was 1.550 s (range 1.266–1.631 s) on the existing host. This meets the stated latency target for this small benchmark only; results and performance on other workloads or hosts are not established. The seven query outputs were compared in full with the original catalogue separately.
+
+Public cached Marine STAC parsing no longer alters global logging or output streams; authenticated/live provider operations still need isolation. An offline Marine fixture parsed successfully into 66 metadata claims.
