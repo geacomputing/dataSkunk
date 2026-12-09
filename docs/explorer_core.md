@@ -35,6 +35,8 @@ References: [CF discrete sampling geometries](https://cfconventions.org/Data/cf-
 
 Queries scan JSONL rather than an index, so timings scale linearly. Spatial bounds are WGS84 and variable-level intersections remain conservative. Unit equivalence requiring CF `cell_methods`, semantic matching across different vocabularies, actual data availability and complete network service health remain unresolved.
 
+Offline cache misses and exact provider identity mismatches are recorded as distinct pending attempts, not successful enrichments or proof that data are unavailable. To target a retry, pass `--ids-file` with a JSON array of dataset identifiers. For the offline source-evidence comparison and local synchronization timings, see `reference_validation.md` and `synchronization_benchmarks.md`.
+
 ## Future database considerations
 
 Model immutable provider snapshots and identifiers separately from mutable dataset versions; retain source hash, retrieval time, original metadata, claim scope and conflict lineage. Store product and variable characteristics separately, with many-to-many links to axes, temporal intervals, spatial geometries, services and constraints. Use explicit unknown, declared and verified status rather than nullable booleans. Index geographic and temporal search while preserving original antimeridian geometry and CRS. Treat normalized resolutions as derived with original units and conversion provenance. Database implementation is intentionally deferred.

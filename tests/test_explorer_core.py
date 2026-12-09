@@ -369,3 +369,10 @@ def test_source_timestamps_without_timezones_remain_unknown():
         temporal=Temporal(extents=[Claim(value=["2020-01-01T00:00:00", "2020-12-31T23:59:59"], status=MetadataStatus.VALID)]))
     assert evaluate(dataset, Query(temporal=("2020-03-01", "2020-03-02")))["match"] == "unknown"
     assert evaluate(dataset, Query(temporal=("2025-03-01", "2025-03-02")))["match"] == "unknown"
+
+
+def test_degenerate_source_bbox_cannot_prove_spatial_exclusion():
+    dataset = Dataset(identifier="x", provider=Provider(identifier="cds"),
+        spatial=Spatial(bounding_boxes=[Claim(value=[179.75, -89.75, 179.75, 89.75], status=MetadataStatus.VALID)]))
+    result = evaluate(dataset, Query(bbox=(20, 33, 25, 40)))
+    assert result is not None and result["match"] == "unknown"

@@ -49,11 +49,18 @@ def scrub(value, secrets):
     if isinstance(value, list): return [scrub(v, secrets) for v in value]
     if isinstance(value, str):
         if any(secret and secret in value for secret in secrets): return "[redacted]"
-        if value.startswith(("http://", "https://")):
-            parts = urlsplit(value)
-            if parts.username or parts.password: return "[redacted]"
-            return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
-        return value
+        def clean_url(match):
+            token = match.group(0)
+            # Preserve prose punctuation without letting it enter the URL parser.
+            url = token.rstrip(".,;!?)")
+            suffix = token[len(url):]
+            try:
+                parts = urlsplit(url)
+                if not parts.hostname or parts.username or parts.password: return "[redacted]" + suffix
+                return urlunsplit((parts.scheme, parts.netloc, parts.path, "", "")) + suffix
+            except ValueError:
+                return "[redacted]" + suffix
+        return re.sub(r"https?://[^\s<>\"']+", clean_url, value)
     if value is None or isinstance(value, (int, float, bool)): return value
     return None
 
@@ -61,7 +68,7 @@ def scrub(value, secrets):
 def contains_redaction(value):
     if isinstance(value, dict): return any(contains_redaction(v) for v in value.values())
     if isinstance(value, list): return any(contains_redaction(v) for v in value)
-    return value == "[redacted]"
+    return isinstance(value, str) and "[redacted]" in value
 
 
 class ApiCache:

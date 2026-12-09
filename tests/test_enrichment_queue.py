@@ -91,6 +91,25 @@ def test_worker_failure_remains_pending_and_changed_source_is_not_acknowledged(t
     assert result["counts"] == {"source_changed": 1} and result["pending"] == 1
 
 
+def test_provider_identity_mismatch_remains_pending_with_specific_status(tmp_path, monkeypatch):
+    import dataskunk.explorer.sync.enrichment_worker as worker
+    item, inventory, stac, source, normalized = setup_item(tmp_path)
+    path = tmp_path / "store.sqlite3"; build_store(path, normalized)
+    class Adapter:
+        def __init__(self, credentials, limiter): pass
+        def connect(self): return "authenticated"
+        def harvest(self, dataset): return [], "identity_mismatch"
+        def close(self): pass
+    monkeypatch.setattr(worker, "load", lambda provider: Credentials(key="synthetic"))
+    monkeypatch.setattr(worker, "CDSAdapter", Adapter)
+    result = drain(path, inventory, stac, tmp_path / "api", tmp_path / "cf", providers=("cds",), limit=1, interval=0)
+    assert result["counts"] == {"identity_mismatch": 1} and result["pending"] == 1
+    store = SnapshotStore(path)
+    assert store.db.execute("SELECT status FROM enrichment_attempts").fetchone()[0] == "identity_mismatch"
+    assert store.db.execute("SELECT count(*) FROM enrichment_results").fetchone()[0] == 0
+    store.close()
+
+
 def test_worker_continues_after_dataset_specific_failure(tmp_path, monkeypatch):
     import dataskunk.explorer.sync.enrichment_worker as worker
     first, inventory_path, stac, source, first_normalized = setup_item(tmp_path)
@@ -116,3 +135,52 @@ def test_worker_continues_after_dataset_specific_failure(tmp_path, monkeypatch):
     result = drain(path, inventory_path, stac, tmp_path / "api", tmp_path / "cf", providers=("cds",), limit=2, interval=0)
     assert result["counts"] == {"metadata_error": 1, "completed": 1}
     assert result["pending"] == 1
+
+
+def test_worker_uses_checksummed_cf95_when_available(tmp_path, monkeypatch):
+    import dataskunk.explorer.sync.enrichment_worker as worker
+    from dataskunk.explorer.normalization.science_audit import CF95
+    item, inventory, stac, source, normalized = setup_item(tmp_path)
+    path = tmp_path / "store.sqlite3"; build_store(path, normalized)
+    cf_cache = tmp_path / "cf"; cf_cache.mkdir()
+    raw = b'<standard_name_table><entry id="air_temperature"><canonical_units>K</canonical_units></entry></standard_name_table>'
+    entry = {"url": CF95, "body_hex": raw.hex(), "sha256": digest(raw), "retrieved_at": "2026-01-01T00:00:00Z", "byte_count": len(raw)}
+    (cf_cache / (digest(CF95.encode()) + ".json")).write_text(json.dumps(entry))
+    class Adapter:
+        def __init__(self, credentials, limiter): pass
+        def connect(self): return "authenticated"
+        def harvest(self, dataset):
+            return [candidate("cf_standard_names", "air_temperature", item["source_url"], "test", scope="variable:t")], "ok"
+        def close(self): pass
+    monkeypatch.setattr(worker, "load", lambda provider: Credentials(key="synthetic"))
+    monkeypatch.setattr(worker, "CDSAdapter", Adapter)
+    result = drain(path, inventory, stac, tmp_path / "api", cf_cache, providers=("cds",), limit=1, interval=0)
+    assert result["counts"] == {"completed": 1}
+    store = SnapshotStore(path)
+    saved = json.loads(store.db.execute("SELECT body FROM enrichment_results").fetchone()[0]); store.close()
+    assert saved["cf_table"] == CF95 and saved["cf_table_sha256"] == digest(raw)
+    claim = next(claim for claim in saved["normalized"]["claims"]["cf_standard_names"] if claim["value"] == "air_temperature")
+    assert claim["semantic_validation"]["status"] == "valid"
+    assert claim["semantic_validation"]["table"] == CF95
+
+
+def test_worker_can_target_selected_ids_without_claiming_other_tasks(tmp_path, monkeypatch):
+    import dataskunk.explorer.sync.enrichment_worker as worker
+    first, inventory_path, stac, source, first_normalized = setup_item(tmp_path)
+    fixtures = (json.loads(line) for line in Path("tests/fixtures/reference60_stac.jsonl").open())
+    second = next(row for row in fixtures if row["provider"] == "cds" and row["dataset_id"] != first["dataset_id"])
+    inventory = json.loads(inventory_path.read_text())
+    inventory["providers"]["cds"]["current"].append({"identifier": second["dataset_id"], "source_url": second["source_url"]})
+    inventory_path.write_text(json.dumps(inventory))
+    (stac / (digest(second["source_url"].encode()) + ".json")).write_text(json.dumps(second["document"]))
+    second_normalized = normalize_discovered("cds", second["dataset_id"], second["source_url"], second["document"], inventory_path=inventory_path, inventory_hash=digest(inventory_path.read_bytes()), inventory_timestamp=inventory["generated_at"])
+    path = tmp_path / "state.sqlite3"
+    store = SnapshotStore(path); store.ingest([first_normalized, second_normalized], {"cds": True}); store.close()
+    monkeypatch.setattr(worker, "load", lambda provider: Credentials(key="synthetic"))
+    result = drain(path, inventory_path, stac, tmp_path / "api", tmp_path / "cf", providers=("cds",), limit=5, offline=True, include_ids=[second["dataset_id"]])
+    assert result["counts"] == {"offline_cache_miss": 1}
+    assert result["pending"] == 2 and result["selected_pending"] == 1
+    store = SnapshotStore(path)
+    attempts = store.db.execute("SELECT dataset_id,status FROM enrichment_attempts").fetchall()
+    assert attempts == [(second["dataset_id"], "offline_cache_miss")]
+    store.close()

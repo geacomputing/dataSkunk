@@ -154,7 +154,7 @@ class SnapshotStore:
         rows = self.db.execute("SELECT provider,dataset_id,revision,state FROM enrichment_queue WHERE state IN ('pending','leased') ORDER BY provider,dataset_id")
         return [{"provider": p, "dataset_id": i, "revision": r, "state": state} for p, i, r, state in rows]
 
-    def claim_enrichment(self, owner, lease_seconds=300, *, now=None, provider=None, exclude_ids=()):
+    def claim_enrichment(self, owner, lease_seconds=300, *, now=None, provider=None, exclude_ids=(), include_ids=None):
         """Atomically lease one task; expired leases are automatically recoverable."""
         import secrets
         import time
@@ -162,7 +162,8 @@ class SnapshotStore:
         now = time.time() if now is None else now
         try:
             self.db.execute("BEGIN IMMEDIATE")
-            row = self.db.execute("SELECT provider,dataset_id,revision,snapshot_id FROM enrichment_queue WHERE (state='pending' OR (state='leased' AND lease_until <= ?)) AND (? IS NULL OR provider=?) AND dataset_id NOT IN (SELECT value FROM json_each(?)) ORDER BY provider,dataset_id LIMIT 1", (now, provider, provider, json.dumps(sorted(set(exclude_ids))))).fetchone()
+            selection = None if include_ids is None else json.dumps(sorted(set(include_ids)))
+            row = self.db.execute("SELECT provider,dataset_id,revision,snapshot_id FROM enrichment_queue WHERE (state='pending' OR (state='leased' AND lease_until <= ?)) AND (? IS NULL OR provider=?) AND dataset_id NOT IN (SELECT value FROM json_each(?)) AND (? IS NULL OR dataset_id IN (SELECT value FROM json_each(?))) ORDER BY provider,dataset_id LIMIT 1", (now, provider, provider, json.dumps(sorted(set(exclude_ids))), selection, selection)).fetchone()
             if row:
                 token = secrets.token_hex(16)
                 self.db.execute("UPDATE enrichment_queue SET state='leased',owner=?,lease_until=?,lease_token=? WHERE provider=? AND dataset_id=?", (owner, now + lease_seconds, token, row[0], row[1]))
@@ -190,7 +191,7 @@ class SnapshotStore:
 
     def release_enrichment(self, task, status):
         """Return a failed task to the queue without exposing exception text."""
-        allowed = {"credentials_unavailable", "authentication_failed", "connection_error", "source_unavailable", "source_changed", "offline_cache_miss", "metadata_unavailable", "metadata_error", "normalization_error", "worker_error"}
+        allowed = {"credentials_unavailable", "authentication_failed", "connection_error", "source_unavailable", "source_changed", "offline_cache_miss", "metadata_unavailable", "metadata_error", "identity_mismatch", "normalization_error", "worker_error"}
         if status not in allowed: raise ValueError("Unsupported enrichment failure status")
         with self.db:
             cursor = self.db.execute("UPDATE enrichment_queue SET state='pending',owner=NULL,lease_until=NULL,lease_token=NULL WHERE provider=? AND dataset_id=? AND revision=? AND owner=? AND lease_token=? AND state='leased'", (task["provider"], task["dataset_id"], task["revision"], task["owner"], task["lease_token"]))

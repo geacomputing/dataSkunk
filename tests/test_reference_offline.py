@@ -37,7 +37,7 @@ def test_fixture_sanitizer_removes_synthetic_secrets():
     source = {"authorization": "SYNTHETIC-secret", "nested": [{"token": "SYNTHETIC-secret"}, "https://synthetic-user:SYNTHETIC-secret@example.test/data?token=SYNTHETIC-secret#private"]}
     cleaned = json.dumps(sanitize(source))
     assert "SYNTHETIC-secret" not in cleaned and "synthetic-user" not in cleaned
-    assert "https://example.test/data" in cleaned
+    assert "[redacted]" in cleaned
 
 
 def test_manually_reviewed_source_variable_assertions():

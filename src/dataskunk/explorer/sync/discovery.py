@@ -48,7 +48,7 @@ class MetadataOnlyHarvester(JsonHarvester):
         self.client.follow_redirects = False
 
 
-def normalize_discovered(provider, identifier, url, document, *, inventory_path, inventory_hash, inventory_timestamp, candidates=None, retrieved_at=None, cf_table=None, cf_checksum=None):
+def normalize_discovered(provider, identifier, url, document, *, inventory_path, inventory_hash, inventory_timestamp, candidates=None, retrieved_at=None, cf_table=None, cf_checksum=None, cf_table_url=CF_TABLE):
     if not isinstance(document, dict) or document.get("id") != identifier:
         raise ValueError("Source identity mismatch")
     document = scrub(document, ())
@@ -75,7 +75,7 @@ def normalize_discovered(provider, identifier, url, document, *, inventory_path,
         candidate["conflict"] = bool(detail)
         if detail: conflicts.append({"field": candidate["field"], "scope": candidate["scope"], "details": detail, "source": candidate["source_endpoint"]})
         if candidate["field"] == "cf_standard_names" and isinstance(candidate["value"], str):
-            candidate["cf_validation"] = {**cf_check(candidate["value"], cf_table or {}), "table": CF_TABLE, "table_sha256": cf_checksum}
+            candidate["cf_validation"] = {**cf_check(candidate["value"], cf_table or {}), "table": cf_table_url, "table_sha256": cf_checksum}
         sources.setdefault(candidate["source_endpoint"], {"sha256": None, "retrieved_at": retrieved_at})
         enriched.append(candidate)
     cf_results = []
@@ -83,7 +83,7 @@ def normalize_discovered(provider, identifier, url, document, *, inventory_path,
         if not isinstance(metadata, dict): continue
         standard = metadata.get("standardName") or metadata.get("standard_name")
         if isinstance(standard, str):
-            cf_results.append({"variable": name, "standard_name": standard, **cf_check(standard, cf_table or {}), "table": CF_TABLE, "table_sha256": cf_checksum})
+            cf_results.append({"variable": name, "standard_name": standard, **cf_check(standard, cf_table or {}), "table": cf_table_url, "table_sha256": cf_checksum})
     entry = {"provider": provider, "identifier": identifier, "source_url": url, "baseline": baseline, "candidates": enriched, "cf_standard_name_checks": cf_results}
     model = normalize(entry, document, sources)
     model.catalogue_status = CatalogueStatus.LISTED

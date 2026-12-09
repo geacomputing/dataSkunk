@@ -3,9 +3,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
+import sys
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit
+
+if __package__ in {None, ""}:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from dataskunk.explorer.providers.api_base import scrub
 
 INVENTORY = Path("reports/catalogue/current_inventory.json")
 PILOT = Path("config/pilot30.json")
@@ -19,16 +24,7 @@ def digest(value):
 
 
 def sanitize(value):
-    if isinstance(value, dict):
-        return {key: sanitize(item) for key, item in value.items()
-                if not re.search(r"(?i)(password|token|secret|credential|authorization|api.?key|signature|cookie)", str(key))}
-    if isinstance(value, list): return [sanitize(item) for item in value]
-    if isinstance(value, str) and value.startswith(("http://", "https://")):
-        parts = urlsplit(value)
-        host = parts.hostname or ""
-        if parts.port: host += f":{parts.port}"
-        return urlunsplit((parts.scheme, host, parts.path, "", ""))
-    return value
+    return scrub(value, ())
 
 
 def main():

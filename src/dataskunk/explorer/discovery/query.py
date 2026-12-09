@@ -71,7 +71,11 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
         for value in _values(dataset.spatial.bounding_boxes):
             try:
                 bounds = _bbox_values(value)
-                if bounds: tested.append(spatial_box(bounds).intersects(target))
+                # A zero-width envelope may be a valid point/line or a provider
+                # placeholder. Without an independently usable footprint it
+                # cannot establish exclusion from a region.
+                if bounds and (bounds[0] == bounds[2] or bounds[1] == bounds[3]): spatial_unknown = True
+                elif bounds: tested.append(spatial_box(bounds).intersects(target))
                 else: spatial_unknown = True
             except (TypeError, ValueError): spatial_unknown = True
         geometry = _values(dataset.spatial.geometries)

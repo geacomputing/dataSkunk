@@ -76,6 +76,16 @@ def test_cache_redacts_secrets_and_is_account_scoped(tmp_path):
         if path.is_file(): assert secret.encode() not in path.read_bytes()
     assert ApiCache(tmp_path / "cache", secrets=("different-secret",)).get("cds", "dataset") is None
     assert scrub({secret: "value"}, (secret,)) == {}
+    assert scrub("https://[malformed-private-url", ()) == "[redacted]"
+    prose = "https://example.test/guide [metadata notes] remain intact"
+    assert scrub(prose, ()) == prose
+    # A provider text can start with a URL and later contain an unmatched
+    # bracket; parsing the entire prose as a URL raises ValueError.
+    prose_with_bracket = "https://example.test metadata includes [unclosed text"
+    assert scrub(prose_with_bracket, ()) == prose_with_bracket
+    assert scrub("See https://example.test/data?token=hidden for details.", ()) == "See https://example.test/data for details."
+    from dataskunk.explorer.providers.api_base import contains_redaction
+    assert contains_redaction(scrub("See https://[invalid for details.", ()))
 
 
 def test_ecmwf_adapter_isolates_sdk_output_and_meters_requests(tmp_path, monkeypatch, capsys, caplog):

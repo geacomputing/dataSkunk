@@ -5,11 +5,13 @@ import argparse
 import json
 import time
 import uuid
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
 from dataskunk.explorer.enrichment.base import MetadataCache, digest
 from dataskunk.explorer.enrichment.pilot import CF_TABLE, load_cf
+from dataskunk.explorer.normalization.science_audit import CF95, parse_table
 from dataskunk.explorer.providers.ads_api import ADSAdapter
 from dataskunk.explorer.providers.api_base import ApiCache, RateLimiter, contains_redaction, scrub, secret_variants
 from dataskunk.explorer.providers.cds_api import CDSAdapter
@@ -29,17 +31,26 @@ def _snapshot_source(store, task, url):
     return record, checksums
 
 
-def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: Path, cf_cache: Path, *, providers=PROVIDERS, limit=10, offline=False, interval=0.25, ttl_seconds=86400):
+def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: Path, cf_cache: Path, *, providers=PROVIDERS, limit=10, offline=False, interval=0.25, ttl_seconds=86400, include_ids=None):
     """Complete only tasks with a durable, source-checked normalized result."""
     if limit < 1 or interval < 0: raise ValueError("Invalid worker limit or interval")
     if not providers or any(provider not in PROVIDERS for provider in providers): raise ValueError("Unsupported provider")
+    if include_ids is not None and (not isinstance(include_ids, (list, tuple, set)) or any(not isinstance(value, str) or not value for value in include_ids)):
+        raise ValueError("Invalid dataset selection")
     started = time.perf_counter()
     inventory_bytes = inventory_path.read_bytes()
     inventory = json.loads(inventory_bytes)
     current = {(provider, item["identifier"]): item for provider, info in inventory["providers"].items() for item in info.get("current", [])}
     cf_source = MetadataCache(cf_cache, stac_cache, offline=True)
-    table = load_cf(cf_source)
-    cf_checksum = cf_source.sources.get(CF_TABLE, {}).get("sha256")
+    raw95 = cf_source.read(CF95, fetch=True)
+    if raw95:
+        try: table = parse_table(raw95)
+        except (ValueError, KeyError, ET.ParseError): table = {}
+    else:
+        table = {}
+    cf_url = CF95 if table else CF_TABLE
+    if not table: table = load_cf(cf_source)
+    cf_checksum = cf_source.sources.get(cf_url, {}).get("sha256")
     store = SnapshotStore(store_path)
     owner = "worker-" + uuid.uuid4().hex
     counts, request_counts = Counter(), {}
@@ -56,13 +67,16 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
                 variants = secret_variants(secrets)
                 cache = ApiCache(api_cache, ttl_seconds=ttl_seconds, secrets=secrets) if credentials else None
                 while sum(counts.values()) < limit:
-                    task = store.claim_enrichment(owner, lease_seconds=600, provider=provider, exclude_ids=attempted)
+                    task = store.claim_enrichment(owner, lease_seconds=600, provider=provider, exclude_ids=attempted, include_ids=include_ids)
                     if not task: break
                     attempted.add(task["dataset_id"])
                     failure = None
                     try:
                         if not credentials:
                             failure = "credentials_unavailable"
+                        record = cache.get(provider, task["dataset_id"], offline=offline) if not failure else None
+                        if not failure and not record and offline:
+                            failure = "offline_cache_miss"
                         item = current.get((provider, task["dataset_id"]))
                         url = item.get("source_url") if item else None
                         if not failure and (not url or not permitted_endpoint(provider, task["dataset_id"], url)):
@@ -84,9 +98,6 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
                         if not failure:
                             document = scrub(document, variants)
                             if contains_redaction(document): failure = "metadata_error"
-                        record = cache.get(provider, task["dataset_id"], offline=offline) if not failure else None
-                        if not failure and not record and offline:
-                            failure = "offline_cache_miss"
                         if not failure and not record:
                             if adapter is None:
                                 adapter = {"cds": CDSAdapter, "ads": ADSAdapter, "cmems": MarineAdapter}[provider](credentials, limiter)
@@ -101,15 +112,15 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
                                 if status in {"ok", "ok_partial"}:
                                     record = cache.put(provider, task["dataset_id"], claims, secrets, metadata_status=status)
                                 else:
-                                    failure = status if status in {"authentication_failed", "metadata_unavailable", "metadata_error"} else "metadata_error"
+                                    failure = status if status in {"authentication_failed", "metadata_unavailable", "metadata_error", "identity_mismatch"} else "metadata_error"
                         if not failure:
                             claims = scrub(record["claims"], variants)
                             normalized = normalize_discovered(provider, task["dataset_id"], url, document,
                                 inventory_path=inventory_path, inventory_hash=digest(inventory_bytes), inventory_timestamp=inventory.get("generated_at"),
-                                candidates=claims, retrieved_at=record["retrieved_at"], cf_table=table, cf_checksum=cf_checksum)
+                                candidates=claims, retrieved_at=record["retrieved_at"], cf_table=table, cf_checksum=cf_checksum, cf_table_url=cf_url)
                             result = {"provider": provider, "dataset_id": task["dataset_id"], "status": "cached_metadata" if offline else record.get("status", "ok"),
                                       "source_status": record.get("status", "ok"), "stac_raw_sha256": digest(raw), "stac_sanitized_sha256": sanitized_hash,
-                                      "provider_claims_sha256": record["sha256"], "cf_table_sha256": cf_checksum, "retrieved_at": record["retrieved_at"],
+                                      "provider_claims_sha256": record["sha256"], "cf_table": cf_url, "cf_table_sha256": cf_checksum, "retrieved_at": record["retrieved_at"],
                                       "claims": claims, "normalized": normalized, "normalized_scope": "stac_plus_current_provider_claims",
                                       "previous_normalized": previous_normalized}
                             result = scrub(result, variants)
@@ -128,11 +139,13 @@ def drain(store_path: Path, inventory_path: Path, stac_cache: Path, api_cache: P
             finally:
                 request_counts[provider] = limiter.requests
                 if adapter and hasattr(adapter, "close"): adapter.close()
-        pending = len(store.pending_enrichment())
+        pending_rows = store.pending_enrichment()
+        pending = len(pending_rows)
+        selected_pending = sum(row["provider"] in providers and (include_ids is None or row["dataset_id"] in include_ids) for row in pending_rows)
     finally:
         store.close()
     cache_bytes = sum(path.stat().st_size for path in api_cache.rglob("*") if path.is_file()) if api_cache.exists() else 0
-    return {"counts": dict(counts), "http_requests": request_counts, "pending": pending, "offline": offline,
+    return {"counts": dict(counts), "http_requests": request_counts, "pending": pending, "selected_pending": selected_pending, "offline": offline,
             "elapsed_seconds": round(time.perf_counter() - started, 3), "api_cache_bytes": cache_bytes, "store_bytes": store_path.stat().st_size}
 
 
@@ -144,15 +157,17 @@ def main():
     parser.add_argument("--api-cache", type=Path, default=Path(".cache/provider_api"))
     parser.add_argument("--cf-cache", type=Path, default=Path(".cache/enrichment"))
     parser.add_argument("--provider", choices=PROVIDERS, action="append")
+    parser.add_argument("--ids-file", type=Path, help="JSON array of dataset identifiers to process")
     parser.add_argument("--limit", type=int, default=10)
     parser.add_argument("--interval", type=float, default=0.25)
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--refresh", action="store_true", help="Ignore cached provider claims")
     args = parser.parse_args()
     if args.offline and args.refresh: parser.error("--offline and --refresh cannot be combined")
+    ids = json.loads(args.ids_file.read_bytes()) if args.ids_file else None
     print(json.dumps(drain(args.store, args.inventory, args.stac_cache, args.api_cache, args.cf_cache,
                            providers=tuple(args.provider or PROVIDERS), limit=args.limit, offline=args.offline, interval=args.interval,
-                           ttl_seconds=0 if args.refresh else 86400), indent=2))
+                           ttl_seconds=0 if args.refresh else 86400, include_ids=ids), indent=2))
 
 
 if __name__ == "__main__": main()
