@@ -14,6 +14,7 @@ from shapely.ops import unary_union
 
 from dataskunk.core.models.metadata import Dataset
 from dataskunk.explorer.normalization.science import angular_linear_range, axis_resolution, convert_coordinate, resolution, unit_equivalence, vertical_kind
+from dataskunk.explorer.normalization.variable_semantics import comparable_unqualified
 
 
 @lru_cache(maxsize=256)
@@ -150,8 +151,9 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
             reasons[key] = "possible"
             continue
         derived = any(v.get("unit_origin") == "derived" for v in vals)
-        if comparable and not any(lo <= x <= hi for x in comparable) and not incomplete and not derived: return None
-        reasons[key] = "confirmed" if comparable and not incomplete and not derived and all(lo <= x <= hi for x in comparable) else "possible" if any(lo <= x <= hi for x in comparable) else "unknown"
+        conditional = any(c.semantic_validation.get("conditional_nominal") for c in claims)
+        if comparable and not any(lo <= x <= hi for x in comparable) and not incomplete and not derived and not conditional: return None
+        reasons[key] = "confirmed" if comparable and not incomplete and not derived and not conditional and all(lo <= x <= hi for x in comparable) else "possible" if any(lo <= x <= hi for x in comparable) else "unknown"
     if query.vertical:
         kind, low, high, unit = query.vertical
         if low > high: raise ValueError("Invalid vertical range")
@@ -183,7 +185,7 @@ def _evaluate_dataset(dataset: Dataset, query: Query, aliases: dict[str, str] | 
             if nearest: details["vertical"]["nearest_published_levels"] = nearest
     if query.classification:
         classification = {"profile": "vertical_profile", "station": "fixed_station", "satellite": "satellite_observation", "in_situ": "in_situ_measurement", "model": "numerical_model"}.get(query.classification, query.classification)
-        matches = [c for c in dataset.classifications if c.get("label") == classification]
+        matches = [c for c in dataset.classifications if c.get("label") == classification and c.get("status") != "superseded"]
         reasons["classification"] = "confirmed" if any(c.get("certainty") == "confirmed" for c in matches) else "possible" if matches else "unknown"
     if query.lifecycle:
         if query.lifecycle in {"retired", "not_retired"}:
@@ -230,13 +232,21 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
         if canon(variable.identifier) == wanted:
             variables.append((variable, "confirmed", "identifier"))
             continue
+        provider_alias = any(isinstance(item, dict) and item.get("relation") == "parameter_identity" and item.get("status") == "valid"
+                             and item.get("provenance", {}).get("source") and item.get("provenance", {}).get("checksum")
+                             and canon(item.get("value")) == wanted for item in variable.extensions.get("semantic_aliases", []))
+        if provider_alias:
+            variables.append((variable, "confirmed", "provider_parameter_alias"))
+            continue
         claims = [claim for claim in variable.standard_names if claim.value is not None
                   and claim.status.value not in {"invalid", "missing", "not_applicable"}
                   and canon(claim.value) == wanted]
         if claims:
             validated = (any(claim.status.value == "valid" and claim.semantic_validation.get("status") == "valid" and not claim.conflict for claim in claims)
                          and not any(claim.conflict for claim in variable.standard_names))
-            variables.append((variable, "confirmed" if validated else "unknown", "validated_cf_name" if validated else "unvalidated_cf_name"))
+            qualifier_ok = comparable_unqualified(variable, query.variable)
+            basis = "statistical_qualifier_unresolved" if not qualifier_ok else "validated_cf_name" if validated else "unvalidated_cf_name"
+            variables.append((variable, "confirmed" if validated and qualifier_ok else "unknown", basis))
     fields = ("bbox", "geometry", "temporal", "spatial_resolution", "temporal_resolution", "vertical", "classification", "lifecycle", "access_method")
     groups = [("spatial", ("bbox", "geometry")), ("temporal", ("temporal",)),
               ("spatial_resolution", ("spatial_resolution",)), ("temporal_resolution", ("temporal_resolution",)),
@@ -247,8 +257,11 @@ def evaluate(dataset: Dataset, query: Query, aliases: dict[str, str] | None = No
         reasons = {"variable": variable_status}
         evidence = {"variable": {"scope": "variable", "identifier": variable.identifier, "basis": basis} if variable else {"scope": "unknown"}}
         if variable:
-            provenance = variable.identifier_provenance if basis == "identifier" else [claim.provenance for claim in variable.standard_names if claim.value is not None and canon(claim.value) == wanted]
-            evidence["variable"]["provenance"] = [item.model_dump(mode="json") for item in provenance]
+            if basis == "provider_parameter_alias":
+                evidence["variable"]["provenance"] = [item["provenance"] for item in variable.extensions.get("semantic_aliases", []) if item.get("status") == "valid" and canon(item.get("value")) == wanted]
+            else:
+                provenance = variable.identifier_provenance if basis == "identifier" else [claim.provenance for claim in variable.standard_names if claim.value is not None and canon(claim.value) == wanted]
+                evidence["variable"]["provenance"] = [item.model_dump(mode="json") for item in provenance]
         excluded = False
         for label, names in groups:
             if not any(getattr(query, name) is not None for name in names):

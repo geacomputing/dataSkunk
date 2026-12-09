@@ -40,7 +40,13 @@ def classify(document: dict[str, Any]) -> list[dict[str, str]]:
             if not isinstance(text, str): continue
             lower = text.lower()
             if "satellite" in lower: add("satellite_observation", "confirmed" if key in {"platform_type", "observation_type"} and lower.strip() == "satellite" else "possible", "properties." + key, text)
-            if "in situ" in lower or "in-situ" in lower: add("in_situ_measurement", "confirmed" if key == "observation_type" and lower.strip() in {"in situ", "in-situ"} else "possible", "properties." + key, text)
+            if "in situ" in lower or "in-situ" in lower:
+                # Input observations are not necessarily the distributed
+                # product's observation geometry (e.g. a blended MDT grid).
+                if key == "observation_type" and lower.strip() in {"in situ", "in-situ"}:
+                    add("in_situ_measurement", "confirmed", "properties." + key, text)
+                else:
+                    add("in_situ_source", "possible", "properties." + key, text)
             if "drifter" in lower or "drifting buoy" in lower: add("drifter", "confirmed" if key == "platform_type" and lower.strip() in {"drifter", "drifting buoy"} else "possible", "properties." + key, text)
             if key == "platform_type" and lower.strip() in {"fixed station", "mooring", "fixed mooring"}: add("fixed_station", "confirmed", "properties." + key, text)
             if "numerical model" in lower or "ocean model" in lower or "atmospheric model" in lower: add("numerical_model", "confirmed" if key in {"source", "sources"} and lower.strip() in {"numerical model", "numerical models"} else "possible", "properties." + key, text)

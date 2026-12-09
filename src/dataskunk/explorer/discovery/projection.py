@@ -13,12 +13,17 @@ from pathlib import Path
 
 DATASET_KEYS = ("identifier", "provider", "spatial", "temporal", "vertical", "access_methods", "catalogue_status", "classifications")
 VARIABLE_KEYS = ("identifier", "identifier_provenance", "standard_names", "spatial", "temporal", "vertical")
-PROJECTION_VERSION = 2
+PROJECTION_VERSION = 3
 
 
 def project(record):
     result = {key: record[key] for key in DATASET_KEYS if key in record}
-    result["variables"] = [{key: value[key] for key in VARIABLE_KEYS if key in value} for value in record.get("variables", [])]
+    result["variables"] = []
+    for value in record.get("variables", []):
+        projected = {key: value[key] for key in VARIABLE_KEYS if key in value}
+        aliases = (value.get("extensions") or {}).get("semantic_aliases")
+        if aliases is not None: projected["extensions"] = {"semantic_aliases": aliases}
+        result["variables"].append(projected)
     result["claims"] = {key: value for key, value in (record.get("claims") or {}).items() if key in {"temporal_start", "temporal_end"}}
     extensions = record.get("extensions") or {}
     properties = extensions.get("provider_properties") or {}

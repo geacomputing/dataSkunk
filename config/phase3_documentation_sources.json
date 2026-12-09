@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "provider": "cds",
+      "dataset_identifiers": ["reanalysis-era5-single-levels-timeseries"],
+      "url": "https://confluence.ecmwf.int/spaces/CKB/pages/639213149",
+      "sha256": "3eb04707a884af041b165b6a1fff1d28b0b6147f034a45d782524a8a62639c59",
+      "binding": "official product user guide explicitly names the dataset and its request variable names",
+      "parser": "ecmwf_variable_table"
+    },
+    {
+      "provider": "cds",
+      "dataset_identifiers": ["reanalysis-era5-single-levels", "reanalysis-era5-single-levels-timeseries"],
+      "url": "https://confluence.ecmwf.int/spaces/CKB/pages/76414402",
+      "sha256": "52c7f3e184cc534f27c2d64af7c49e86ca09b38b13775a3040ad0a2a9ed6d7d8",
+      "binding": "official ERA5 parameter table for instantaneous single-level variables",
+      "parser": "ecmwf_parameter_table",
+      "table_indices": [5]
+    },
+    {
+      "provider": "cds",
+      "dataset_identifiers": ["reanalysis-era5-pressure-levels"],
+      "url": "https://confluence.ecmwf.int/spaces/CKB/pages/76414402",
+      "sha256": "52c7f3e184cc534f27c2d64af7c49e86ca09b38b13775a3040ad0a2a9ed6d7d8",
+      "binding": "official ERA5 parameter table for pressure-level variables",
+      "parser": "ecmwf_parameter_table",
+      "table_indices": [13]
+    }
+  ]
+}
