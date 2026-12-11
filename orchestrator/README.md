@@ -1,5 +1,7 @@
 # Asynchronous CDS downloads
 
+![Animated dataSkunk mascot](../icon/skunk_complete.gif)
+
 With the `dataskunk` environment active, run from the project directory:
 
 ```bash

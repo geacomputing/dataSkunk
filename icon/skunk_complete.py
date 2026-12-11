@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 
 # Frame count and frame rate define the length of one seamless animation loop.
 # Disable the puff to render only the moving character.
-ENABLE_PUFF = True
+ENABLE_PUFF = False
 # Update FPS for the current operation.
 FPS = 30
 # Update N for the current operation.
