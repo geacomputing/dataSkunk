@@ -1,0 +1,70 @@
+Assuming unrestricted shared filesystem usage.
+
+SNAKEMAKE
+=========
+  Date: 2026-12-11 20:58:49
+  Workflow ID: 859f4b06-c520-4207-94ab-d4be857b0341
+  Platform: Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+  Host: 1
+  User: user
+  Snakemake version: 9.22.0
+  Python version: 3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]
+  Command: /home/user/miniconda3/installation2/envs/dataskunk/bin/snakemake --snakefile /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download --cores 2 --jobs 1
+  Snakefile: /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download
+  Base directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Run directory: /home/user/Documents/Gea/dataSkunk
+  Working directory: /home/user/Documents/Gea/dataSkunk
+  Config file(s): []
+  Config MD5: 99914b932bd37a50b983c5e7c90ae93b
+
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Provided cores: 2
+Rules claiming more threads will be scaled down.
+Job stats:
+job         count
+--------  -------
+download        2
+all             1
+total           3
+
+Select jobs to execute...
+Execute 1 jobs...
+[Fri Dec 11 20:58:49 2026]
+localrule download:
+    input: /home/user/Documents/Gea/dataSkunk/config.json, /home/user/Documents/Gea/dataSkunk/downloads/reanalysis-era5-single-levels.py, /home/user/Documents/Gea/dataSkunk/orchestrator/download_era5.py, /home/user/Documents/Gea/dataSkunk/orchestrator/request_config.py
+    output: /home/mmiani/dataskunk-data/output/reanalysis-era5-single-levels/20250911-20250913/reanalysis-era5-single-levels_20250911-20250913.nc
+    jobid: 2
+    reason: Missing output files: /home/mmiani/dataskunk-data/output/reanalysis-era5-single-levels/20250911-20250913/reanalysis-era5-single-levels_20250911-20250913.nc
+    wildcards: destination=/home/mmiani/dataskunk-data/output/reanalysis-era5-single-levels/20250911-20250913/reanalysis-era5-single-levels_20250911-20250913.nc
+    threads: 2
+    resources: tmpdir=/tmp
+Select jobs to execute...
+[Fri Dec 11 20:58:56 2026]
+Finished jobid: 2 (Rule: download)
+1 of 3 steps (33%) done
+Execute 1 jobs...
+[Fri Dec 11 20:58:56 2026]
+localrule download:
+    input: /home/user/Documents/Gea/dataSkunk/config.json, /home/user/Documents/Gea/dataSkunk/downloads/ERA-Land.py, /home/user/Documents/Gea/dataSkunk/orchestrator/download_era5.py, /home/user/Documents/Gea/dataSkunk/orchestrator/request_config.py
+    output: /home/mmiani/dataskunk-data/output/derived-era5-land-daily-statistics/20250910-20250912/derived-era5-land-daily-statistics_20250910-20250912.nc
+    jobid: 1
+    reason: Missing output files: /home/mmiani/dataskunk-data/output/derived-era5-land-daily-statistics/20250910-20250912/derived-era5-land-daily-statistics_20250910-20250912.nc
+    wildcards: destination=/home/mmiani/dataskunk-data/output/derived-era5-land-daily-statistics/20250910-20250912/derived-era5-land-daily-statistics_20250910-20250912.nc
+    threads: 2
+    resources: tmpdir=/tmp
+[Fri Dec 11 20:58:59 2026]
+Finished jobid: 1 (Rule: download)
+2 of 3 steps (67%) done
+Select jobs to execute...
+Execute 1 jobs...
+[Fri Dec 11 20:58:59 2026]
+localrule all:
+    input: /home/mmiani/dataskunk-data/output/derived-era5-land-daily-statistics/20250910-20250912/derived-era5-land-daily-statistics_20250910-20250912.nc, /home/mmiani/dataskunk-data/output/reanalysis-era5-single-levels/20250911-20250913/reanalysis-era5-single-levels_20250911-20250913.nc
+    jobid: 0
+    reason: Input files updated by another job: /home/mmiani/dataskunk-data/output/reanalysis-era5-single-levels/20250911-20250913/reanalysis-era5-single-levels_20250911-20250913.nc, /home/mmiani/dataskunk-data/output/derived-era5-land-daily-statistics/20250910-20250912/derived-era5-land-daily-statistics_20250910-20250912.nc
+    resources: tmpdir=/tmp
+[Fri Dec 11 20:58:59 2026]
+Finished jobid: 0 (Rule: all)
+3 of 3 steps (100%) done
+Complete log(s): /home/user/Documents/Gea/dataSkunk/.snakemake/log/2026-12-11T205849.636602.snakemake.log

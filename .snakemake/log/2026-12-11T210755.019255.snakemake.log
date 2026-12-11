@@ -1,0 +1,93 @@
+Assuming unrestricted shared filesystem usage.
+
+SNAKEMAKE
+=========
+  Date: 2026-12-11 21:07:55
+  Workflow ID: e7de670a-c28b-4fdc-b3a2-091699173288
+  Platform: Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+  Host: 1
+  User: user
+  Snakemake version: 9.22.0
+  Python version: 3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]
+  Command: /home/user/miniconda3/installation2/envs/dataskunk/bin/snakemake --snakefile /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download --cores 1 --jobs 1
+  Snakefile: /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download
+  Base directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Run directory: /home/user/Documents/Gea/dataSkunk
+  Working directory: /home/user/Documents/Gea/dataSkunk
+  Config file(s): []
+  Config MD5: 99914b932bd37a50b983c5e7c90ae93b
+
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Provided cores: 1 (use --cores to define parallelism)
+Rules claiming more threads will be scaled down.
+Job stats:
+job       count
+------  -------
+submit        4
+all           1
+total         5
+
+Select jobs to execute...
+Execute 1 jobs...
+[Fri Dec 11 21:07:55 2026]
+localrule submit:
+    input: /home/user/Documents/Gea/dataSkunk/downloads/ERA-LAND-postprocessed.py
+    output: /home/mmiani/dataskunk-data/logs/submissions/ERA-LAND-postprocessed.submitted
+    jobid: 1
+    reason: Missing output files: /home/mmiani/dataskunk-data/logs/submissions/ERA-LAND-postprocessed.submitted
+    wildcards: name=ERA-LAND-postprocessed
+    resources: tmpdir=/tmp
+[Fri Dec 11 21:07:55 2026]
+Finished jobid: 1 (Rule: submit)
+1 of 5 steps (20%) done
+Select jobs to execute...
+Execute 1 jobs...
+[Fri Dec 11 21:07:55 2026]
+localrule submit:
+    input: /home/user/Documents/Gea/dataSkunk/downloads/ERA-Land.py
+    output: /home/mmiani/dataskunk-data/logs/submissions/ERA-Land.submitted
+    jobid: 2
+    reason: Missing output files: /home/mmiani/dataskunk-data/logs/submissions/ERA-Land.submitted
+    wildcards: name=ERA-Land
+    resources: tmpdir=/tmp
+Select jobs to execute...
+[Fri Dec 11 21:07:56 2026]
+Finished jobid: 2 (Rule: submit)
+2 of 5 steps (40%) done
+Execute 1 jobs...
+[Fri Dec 11 21:07:56 2026]
+localrule submit:
+    input: /home/user/Documents/Gea/dataSkunk/downloads/thermal_confort_index.py
+    output: /home/mmiani/dataskunk-data/logs/submissions/thermal_confort_index.submitted
+    jobid: 4
+    reason: Missing output files: /home/mmiani/dataskunk-data/logs/submissions/thermal_confort_index.submitted
+    wildcards: name=thermal_confort_index
+    resources: tmpdir=/tmp
+Select jobs to execute...
+RuleException:
+CalledProcessError in file "/home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download", line 27:
+Command 'set -euo pipefail;  python /home/user/Documents/Gea/dataSkunk/orchestrator/async_downloads.py submit thermal_confort_index && touch /home/mmiani/dataskunk-data/logs/submissions/thermal_confort_index.submitted' returned non-zero exit status 1.
+[Fri Dec 11 21:07:57 2026]
+Error in rule submit:
+    message: None
+    jobid: 4
+    input: /home/user/Documents/Gea/dataSkunk/downloads/thermal_confort_index.py
+    output: /home/mmiani/dataskunk-data/logs/submissions/thermal_confort_index.submitted
+    shell:
+        python /home/user/Documents/Gea/dataSkunk/orchestrator/async_downloads.py submit thermal_confort_index && touch /home/mmiani/dataskunk-data/logs/submissions/thermal_confort_index.submitted
+        (command exited with non-zero exit code)
+Shutting down, this might take some time.
+Exiting because a job execution failed. Look below for error messages
+[Fri Dec 11 21:07:57 2026]
+Error in rule submit:
+    message: None
+    jobid: 4
+    input: /home/user/Documents/Gea/dataSkunk/downloads/thermal_confort_index.py
+    output: /home/mmiani/dataskunk-data/logs/submissions/thermal_confort_index.submitted
+    shell:
+        python /home/user/Documents/Gea/dataSkunk/orchestrator/async_downloads.py submit thermal_confort_index && touch /home/mmiani/dataskunk-data/logs/submissions/thermal_confort_index.submitted
+        (command exited with non-zero exit code)
+Complete log(s): /home/user/Documents/Gea/dataSkunk/.snakemake/log/2026-12-11T210755.019255.snakemake.log
+WorkflowError:
+At least one job did not complete successfully.

@@ -1,0 +1,22 @@
+Assuming unrestricted shared filesystem usage.
+
+SNAKEMAKE
+=========
+  Date: 2026-12-11 20:13:15
+  Workflow ID: b8071d19-a7c1-419d-aff6-ff5b6add0b87
+  Platform: Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+  Host: 1
+  User: user
+  Snakemake version: 9.22.0
+  Python version: 3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]
+  Command: /home/user/miniconda3/installation2/envs/dataskunk/bin/snakemake Snakefile --cores 2
+  Snakefile: /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile
+  Base directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Run directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Working directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Config file(s): []
+  Config MD5: 99914b932bd37a50b983c5e7c90ae93b
+
+Building DAG of jobs...
+MissingRuleException:
+No rule to produce Snakefile (if you use input functions make sure that they don't raise unexpected exceptions).

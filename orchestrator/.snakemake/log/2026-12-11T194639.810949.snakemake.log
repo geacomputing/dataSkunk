@@ -1,0 +1,24 @@
+Assuming unrestricted shared filesystem usage.
+
+SNAKEMAKE
+=========
+  Date: 2026-12-11 19:46:39
+  Workflow ID: 943e43b4-de05-45cf-b211-8d7bb9f8bd3a
+  Platform: Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+  Host: 1
+  User: user
+  Snakemake version: 9.22.0
+  Python version: 3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]
+  Command: /home/user/miniconda3/installation2/envs/dataskunk/bin/snakemake --cores 4 check_cds --quiet
+  Snakefile: /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile
+  Base directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Run directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Working directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Config file(s): []
+  Config MD5: 99914b932bd37a50b983c5e7c90ae93b
+
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Select jobs to execute...
+Execute 1 jobs...
+Complete log(s): /home/user/Documents/Gea/dataSkunk/orchestrator/.snakemake/log/2026-12-11T194639.810949.snakemake.log

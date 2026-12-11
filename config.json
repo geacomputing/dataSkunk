@@ -1,0 +1,29 @@
+{
+  "paths": {
+    "root": "/home/mmiani/dataskunk-data",
+    "tmp": "tmp",
+    "output": "output/{dataset}/{period}",
+    "logs": "logs"
+  },
+  "execution": {
+    "mode": "parallel",
+    "max_parallel_processes": 4,
+    "cpus_per_process": 2
+  },
+  "logging": {
+    "level": "INFO"
+  },
+  "database": {
+    "name": "dataskunk",
+    "location": "local",
+    "dsn_env": "DATASKUNK_DATABASE_DSN",
+    "host": "/var/run/postgresql",
+    "port": 5433
+  },
+  "cds": {
+    "max_active_requests": 10,
+    "max_retries": 3,
+    "retry_initial_seconds": 30,
+    "retry_max_seconds": 300
+  }
+}
