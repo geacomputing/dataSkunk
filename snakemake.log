@@ -1,0 +1,116 @@
+Registered ERA-LAND-postprocessed.py
+Registered ERA-Land.py
+Registered reanalysis-era5-single-levels.py
+Registered thermal_confort_index.py
+Assuming unrestricted shared filesystem usage.
+
+SNAKEMAKE
+=========
+  Date: 2026-12-12 00:27:46
+  Workflow ID: 5d6ebcb7-15e9-4209-b038-d6b63e927507
+  Platform: Linux-7.0.0-44-generic-x86_64-with-glibc2.39
+  Host: 1
+  User: user
+  Snakemake version: 9.22.0
+  Python version: 3.12.16 (main, Oct 26 2026, 11:37:43) [GCC 15.3.0]
+  Command: /home/user/miniconda3/installation2/envs/dataskunk/bin/snakemake --snakefile /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download --cores 1 --jobs 1
+  Snakefile: /home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download
+  Base directory: /home/user/Documents/Gea/dataSkunk/orchestrator
+  Run directory: /home/user/Documents/Gea/dataSkunk
+  Working directory: /home/user/Documents/Gea/dataSkunk
+  Config file(s): []
+  Config MD5: 99914b932bd37a50b983c5e7c90ae93b
+
+Building DAG of jobs...
+Using shell: /usr/bin/bash
+Provided cores: 1 (use --cores to define parallelism)
+Rules claiming more threads will be scaled down.
+Job stats:
+job       count
+------  -------
+submit        4
+all           1
+total         5
+
+Select jobs to execute...
+Execute 1 jobs...
+
+[Sat Dec 12 00:27:46 2026]
+localrule submit:
+    input: /home/user/Documents/Gea/dataSkunk/downloads/ERA-LAND-postprocessed.py
+    output: /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-LAND-postprocessed.submitted
+    jobid: 1
+    reason: Missing output files: /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-LAND-postprocessed.submitted
+    wildcards: name=ERA-LAND-postprocessed
+    resources: tmpdir=/tmp
+2026-12-12 00:27:47,286 INFO [2026-10-06T00:00:00Z] **Data Stores Service protection measures** affecting data downloads and account access: [please read our Announcement](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481) before enquiring with ECMWF Support.
+Select jobs to execute...
+2026-12-12 00:27:47,757 INFO Request ID is 0a4d212f-c786-4634-bf6e-38e2600871b5
+ERA-LAND-postprocessed: submitted 0a4d212f-c786-4634-bf6e-38e2600871b5
+[Sat Dec 12 00:27:47 2026]
+Finished jobid: 1 (Rule: submit)
+1 of 5 steps (20%) done
+Execute 1 jobs...
+
+[Sat Dec 12 00:27:47 2026]
+localrule submit:
+    input: /home/user/Documents/Gea/dataSkunk/downloads/ERA-Land.py
+    output: /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-Land.submitted
+    jobid: 2
+    reason: Missing output files: /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-Land.submitted
+    wildcards: name=ERA-Land
+    resources: tmpdir=/tmp
+2026-12-12 00:27:48,304 INFO [2026-10-06T00:00:00Z] **Data Stores Service protection measures** affecting data downloads and account access: [please read our Announcement](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481) before enquiring with ECMWF Support.
+Select jobs to execute...
+2026-12-12 00:27:48,869 INFO Request ID is a216e4ac-8e5a-43f8-8162-e17cdea1c180
+ERA-Land: submitted a216e4ac-8e5a-43f8-8162-e17cdea1c180
+[Sat Dec 12 00:27:48 2026]
+Finished jobid: 2 (Rule: submit)
+2 of 5 steps (40%) done
+Execute 1 jobs...
+
+[Sat Dec 12 00:27:48 2026]
+localrule submit:
+    input: /home/user/Documents/Gea/dataSkunk/downloads/thermal_confort_index.py
+    output: /home/user/Documents/Gea/dataSkunk/logs/submissions/thermal_confort_index.submitted
+    jobid: 4
+    reason: Missing output files: /home/user/Documents/Gea/dataSkunk/logs/submissions/thermal_confort_index.submitted
+    wildcards: name=thermal_confort_index
+    resources: tmpdir=/tmp
+2026-12-12 00:27:49,454 INFO [2026-10-06T00:00:00Z] **Data Stores Service protection measures** affecting data downloads and account access: [please read our Announcement](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481) before enquiring with ECMWF Support.
+Select jobs to execute...
+2026-12-12 00:27:49,912 INFO [2026-04-30T00:00:00] Please note that a dedicated catalogue entry for this dataset, post-processed and stored in Analysis Ready Cloud Optimized (ARCO) format (Zarr), is available for optimised time-series retrievals (i.e. for retrieving data from selected variables for a single point over an extended period of time in an efficient way). You can discover it [here](https://cds.climate.copernicus.eu/datasets/derived-utci-historical-timeseries?tab=overview).
+2026-12-12 00:27:49,912 INFO Request ID is 26d47bc2-5c4e-438d-877e-e96d7909222c
+thermal_confort_index: submitted 26d47bc2-5c4e-438d-877e-e96d7909222c
+[Sat Dec 12 00:27:49 2026]
+Finished jobid: 4 (Rule: submit)
+3 of 5 steps (60%) done
+Execute 1 jobs...
+
+[Sat Dec 12 00:27:50 2026]
+localrule submit:
+    input: /home/user/Documents/Gea/dataSkunk/downloads/reanalysis-era5-single-levels.py
+    output: /home/user/Documents/Gea/dataSkunk/logs/submissions/reanalysis-era5-single-levels.submitted
+    jobid: 3
+    reason: Missing output files: /home/user/Documents/Gea/dataSkunk/logs/submissions/reanalysis-era5-single-levels.submitted
+    wildcards: name=reanalysis-era5-single-levels
+    resources: tmpdir=/tmp
+2026-12-12 00:27:50,506 INFO [2026-10-06T00:00:00Z] **Data Stores Service protection measures** affecting data downloads and account access: [please read our Announcement](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481) before enquiring with ECMWF Support.
+2026-12-12 00:27:51,038 INFO Request ID is df268340-e896-4bfe-8e8f-bd8ace35f0c5
+reanalysis-era5-single-levels: submitted df268340-e896-4bfe-8e8f-bd8ace35f0c5
+[Sat Dec 12 00:27:51 2026]
+Finished jobid: 3 (Rule: submit)
+4 of 5 steps (80%) done
+Select jobs to execute...
+Execute 1 jobs...
+
+[Sat Dec 12 00:27:51 2026]
+localrule all:
+    input: /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-LAND-postprocessed.submitted, /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-Land.submitted, /home/user/Documents/Gea/dataSkunk/logs/submissions/reanalysis-era5-single-levels.submitted, /home/user/Documents/Gea/dataSkunk/logs/submissions/thermal_confort_index.submitted
+    jobid: 0
+    reason: Input files updated by another job: /home/user/Documents/Gea/dataSkunk/logs/submissions/reanalysis-era5-single-levels.submitted, /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-LAND-postprocessed.submitted, /home/user/Documents/Gea/dataSkunk/logs/submissions/thermal_confort_index.submitted, /home/user/Documents/Gea/dataSkunk/logs/submissions/ERA-Land.submitted
+    resources: tmpdir=/tmp
+[Sat Dec 12 00:27:51 2026]
+Finished jobid: 0 (Rule: all)
+5 of 5 steps (100%) done
+Complete log(s): /home/user/Documents/Gea/dataSkunk/.snakemake/log/2026-12-12T002746.549887.snakemake.log

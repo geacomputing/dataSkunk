@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/home/user/Documents/Gea/dataSkunk/orchestrator/run_downloads.py", line 7, in <module>
+    main()
+  File "/home/user/Documents/Gea/dataSkunk/orchestrator/async_downloads.py", line 152, in main
+    acquire(conn)
+  File "/home/user/Documents/Gea/dataSkunk/orchestrator/async_downloads.py", line 23, in acquire
+    raise RuntimeError('Another CDS coordinator is active; retry later')
+RuntimeError: Another CDS coordinator is active; retry later
+026-12-12 00:58:46,591 INFO Request ID is 020249dd-bf05-4054-ab58-1181f9ebf708
+ERA-Land: submitted 020249dd-bf05-4054-ab58-1181f9ebf708
+2026-12-12 00:58:46,808 INFO [2026-10-06T00:00:00Z] **Data Stores Service protection measures** affecting data downloads and account access: [please read our Announcement](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481) before enquiring with ECMWF Support.
+2026-12-12 00:58:47,050 INFO Request ID is b83896fe-f4b2-45f8-913f-6b7d2e932d84
+ERA-LAND-postprocessed: submitted b83896fe-f4b2-45f8-913f-6b7d2e932d84
+2026-12-12 00:58:47,261 INFO [2026-10-06T00:00:00Z] **Data Stores Service protection measures** affecting data downloads and account access: [please read our Announcement](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481) before enquiring with ECMWF Support.
+2026-12-12 00:58:47,639 INFO Request ID is 1e184ae2-517e-4874-af0a-4836daa46972
+reanalysis-era5-single-levels: submitted 1e184ae2-517e-4874-af0a-4836daa46972
+2026-12-12 00:58:47,858 INFO [2026-10-06T00:00:00Z] **Data Stores Service protection measures** affecting data downloads and account access: [please read our Announcement](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481) before enquiring with ECMWF Support.
+2026-12-12 00:58:48,290 INFO [2026-04-30T00:00:00] Please note that a dedicated catalogue entry for this dataset, post-processed and stored in Analysis Ready Cloud Optimized (ARCO) format (Zarr), is available for optimised time-series retrievals (i.e. for retrieving data from selected variables for a single point over an extended period of time in an efficient way). You can discover it [here](https://cds.climate.copernicus.eu/datasets/derived-utci-historical-timeseries?tab=overview).
+2026-12-12 00:58:48,290 INFO Request ID is b8601ff8-f536-471e-aef0-40e6b6515677
+thermal_confort_index: submitted b8601ff8-f536-471e-aef0-40e6b6515677
