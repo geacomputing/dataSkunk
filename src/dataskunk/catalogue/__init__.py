@@ -1,1 +1,0 @@
-"""Metadata-only operational catalogue."""

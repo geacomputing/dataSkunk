@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw
 ENABLE_PUFF = True
 FPS = 30
 N = 90
-SIZE = 800
+SIZE = 600
 OUTPUT = "skunk_complete.gif"
 
 OUTPUT_DIR = Path(__file__).parent
@@ -45,7 +45,7 @@ ax.set(
 ax.axis("off")
 
 
-def poly(c, *p, outline=True):
+def poly(c, *p, outline=False):
     ax.add_patch(
         Polygon(
             p,
