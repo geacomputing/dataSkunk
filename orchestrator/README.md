@@ -1,17 +1,18 @@
-# Download CDS asincroni
+# Asynchronous CDS downloads
 
-Con l'ambiente `dataskunk` attivo e dalla directory del progetto:
+With the `dataskunk` environment active, run from the project directory:
 
 ```bash
 python orchestrator/run_downloads.py
-python orchestrator/async_downloads.py check --watch --interval 60
 ```
 
-Il primo comando registra gli script e invia le richieste, poi Snakemake termina. Il secondo controlla CDS ogni 60 secondi e scarica i risultati pronti; fermarlo con Ctrl+C. Usare `check` senza `--watch` per un singolo controllo, adatto a uno scheduler. Il controllo deve essere eseguito per completare i download. Il database conserva stati e ID CDS tra un'esecuzione e l'altra.
+The Python coordinator registers request scripts, submits requests up to the configured limit, and checks CDS every 60 seconds. It downloads completed results and submits pending requests as slots become available. Stop it with Ctrl+C; it resumes from the database on restart. Use `--interval 30` to change the polling interval, or `./run.sh` to run it in the background (log: `monitor.log`). New scripts are registered on the next start.
 
-Il limite `cds.max_active_requests` include le richieste in corso e gli invii dall'esito sconosciuto. La configurazione è stata impostata a 10 su richiesta, ma [ECMWF raccomanda invii sequenziali](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481); il parallelismo può comportare limitazioni dell'account. Il limite documentato per ERA5 single-levels è 120.000 campi per richiesta, soggetto a variazioni; non viene stimato il volume in byte. [Documentazione CDS](https://confluence.ecmwf.int/spaces/CKB/pages/174856258/Climate%2BData%2BStore%2BCDS%2Bdocumentation).
+For a single check without submitting new requests, use `python orchestrator/async_downloads.py check`. The commands `check --watch`, `submit NAME`, and `sync` are also available. The database retains states and CDS request IDs between runs; old `.submitted` files are no longer used.
 
-Le richieste con esito di invio sconosciuto non sono reinviate automaticamente. Il monitor riprova errori di connessione e timeout con backoff e un massimo configurabile. Errori terminali e retry esauriti richiedono un controllo manuale. Uno script modificato o un percorso di output condiviso sono bloccati per evitare collisioni.
+The `cds.max_active_requests` limit includes active requests and submissions with an unknown outcome. It is configured as 10, but [ECMWF recommends sequential submissions](https://forum.ecmwf.int/t/data-stores-service-protection-measures-affecting-data-downloads-and-account-access-cds-ads-ewds-ecds/15481); concurrent requests may result in account restrictions. The documented limit for ERA5 single-levels is 120,000 fields per request, subject to change; the download size in bytes is not estimated. See the [CDS documentation](https://confluence.ecmwf.int/spaces/CKB/pages/174856258/Climate%2BData%2BStore%2BCDS%2Bdocumentation).
+
+Requests with an unknown submission outcome are not automatically resubmitted. The monitor retries connection errors and timeouts with backoff and a configurable maximum. Terminal errors and exhausted retries require manual review. Modified scripts and shared output paths are blocked to prevent collisions.
 
 ```sql
 SELECT name, state, request_id, attempts FROM downloads;

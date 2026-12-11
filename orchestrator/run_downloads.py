@@ -1,16 +1,13 @@
-"""Register and submit requests; monitor them with async_downloads.py check."""
-import json
-import os
+"""Run the Python download coordinator."""
+# Import sys for use in this module.
 import sys
-from pathlib import Path
-from tracking import connect, reconcile
+# Import main for use in this module.
+from async_downloads import main
 
-project = Path(__file__).resolve().parent.parent
-settings = json.loads((project / 'config.json').read_text())
-conn = connect(settings)
-try:
-    reconcile(conn, settings, project)
-finally:
-    conn.close()
-# Submission is serialized, but CDS requests continue concurrently afterwards.
-os.execvp('snakemake', ['snakemake', '--snakefile', str(project / 'orchestrator' / 'Snakefile.download'), '--cores', '1', '--jobs', '1', *sys.argv[1:]])
+# Keep this convenient entry point while sharing the coordinator CLI and its
+# locking, submission, polling, and recovery behavior.
+if __name__ == '__main__':
+    # Call sys.argv.insert to perform this step.
+    sys.argv.insert(1, 'run')
+    # Call main to perform this step.
+    main()

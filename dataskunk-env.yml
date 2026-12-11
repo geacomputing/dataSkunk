@@ -9,8 +9,6 @@ dependencies:
   - netcdf4
   - postgresql
   - psycopg2
-  - snakemake-minimal
-  - snakemake-executor-plugin-slurm
   - cdo
   - nco
   - django

@@ -1,6 +1,11 @@
+# Import cdsapi for use in this module.
 import cdsapi
 
+# The coordinator reads these literal assignments without executing this file.
+# Keep both values literal so discovery and validation remain safe.
 dataset = 'reanalysis-era5-single-levels'
+# CDS request parameters determine the requested fields, dates, and area.
+# The coordinator derives the output filename from the dataset and date range.
 request = {'product_type': ['reanalysis'],
  'variable': ['10m_u_component_of_wind', '10m_v_component_of_wind'],
  'year': ['2025'],
@@ -34,5 +39,8 @@ request = {'product_type': ['reanalysis'],
  'download_format': 'unarchived',
  'area': [42.25, 25.75, 28.5, 40.75]}
 
+# Direct execution also submits this request through cdsapi; normal project
+# operation uses the coordinator instead, which tracks remote IDs and retries.
 client = cdsapi.Client()
+# Call client.retrieve(dataset, request).download to perform this step.
 client.retrieve(dataset, request).download()

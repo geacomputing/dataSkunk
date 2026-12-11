@@ -1,3 +1,0 @@
-ValueError in file "/home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download", line 14:
-ERA5 download requires exactly one year, month, and day
-  File "/home/user/Documents/Gea/dataSkunk/orchestrator/Snakefile.download", line 14, in <module>

@@ -1,6 +1,6 @@
 {
   "paths": {
-    "root": "/home/mmiani/dataskunk-data",
+    "root": "/home/user/Documents/Gea/dataSkunk",
     "tmp": "tmp",
     "output": "output/{dataset}/{period}",
     "logs": "logs"
@@ -8,7 +8,7 @@
   "execution": {
     "mode": "parallel",
     "max_parallel_processes": 4,
-    "cpus_per_process": 2
+    "cpus_per_process": 4
   },
   "logging": {
     "level": "INFO"
